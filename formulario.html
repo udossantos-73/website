@@ -214,13 +214,18 @@
             <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
         </div>
 
-        <!-- Mensagem de estado e confirmação (entre Pesquisar e o banner azul, sem linha) -->
+        <!-- Mensagem de estado e confirmações (entre Pesquisar e o banner azul, sem linha) -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3" style="min-height: 31px;">
             <span id="status-pesquisa-texto" class="small fw-semibold text-secondary"></span>
             <div id="confirmacao-adicionar" class="d-flex align-items-center gap-2" style="display: none !important;">
                 <span class="small fw-semibold text-dark">Deseja adicionar ao inventário?</span>
                 <button type="button" class="btn btn-primary-blue btn-sm py-0 px-3" id="btn-confirmar-sim">Sim</button>
                 <button type="button" class="btn btn-outline-secondary bg-white btn-sm py-0 px-3" id="btn-confirmar-nao">Não</button>
+            </div>
+            <div id="confirmacao-eliminar" class="d-flex align-items-center gap-2" style="display: none !important;">
+                <span class="small fw-semibold text-danger">Tens a certeza de que queres eliminar este item?</span>
+                <button type="button" class="btn btn-danger btn-sm py-0 px-3" id="btn-eliminar-sim">Sim</button>
+                <button type="button" class="btn btn-outline-secondary bg-white btn-sm py-0 px-3" id="btn-eliminar-nao">Não</button>
             </div>
         </div>
 
@@ -405,6 +410,7 @@
         let todosOsItens = [];
         let secaoAtual = 'Todos';
         let termoPendenteConfirmacao = '';
+        let idPendenteEliminacao = '';
         let statusTimeoutId = null;
 
         function normalizarMarca(v) {
@@ -465,32 +471,46 @@
             return null;
         }
 
-        function definirEstadoPesquisa(texto, mostrarConfirmacao = false, variante = 'secondary', autoLimparMs = 0) {
+        function definirEstadoPesquisa(texto, confirmacao = null, variante = 'secondary', autoLimparMs = 0) {
             const statusEl = document.getElementById('status-pesquisa-texto');
-            const confEl = document.getElementById('confirmacao-adicionar');
+            const confAddEl = document.getElementById('confirmacao-adicionar');
+            const confDelEl = document.getElementById('confirmacao-eliminar');
 
             if (statusTimeoutId) {
                 clearTimeout(statusTimeoutId);
                 statusTimeoutId = null;
             }
 
+            const mostrarAdd = confirmacao === 'adicionar';
+            const mostrarDel = confirmacao === 'eliminar';
+            const mostrarTexto = Boolean(texto) && !mostrarAdd && !mostrarDel;
+
             if (statusEl) {
                 statusEl.textContent = texto || '';
                 statusEl.classList.remove('text-secondary', 'text-success', 'text-danger');
                 statusEl.classList.add(`text-${variante}`);
-                statusEl.style.display = (texto && !mostrarConfirmacao) ? 'inline' : 'none';
+                statusEl.style.display = mostrarTexto ? 'inline' : 'none';
             }
 
-            if (confEl) {
-                if (mostrarConfirmacao) {
-                    confEl.style.removeProperty('display');
-                    confEl.style.display = 'flex';
+            if (confAddEl) {
+                if (mostrarAdd) {
+                    confAddEl.style.removeProperty('display');
+                    confAddEl.style.display = 'flex';
                 } else {
-                    confEl.style.setProperty('display', 'none', 'important');
+                    confAddEl.style.setProperty('display', 'none', 'important');
                 }
             }
 
-            if (texto && !mostrarConfirmacao && autoLimparMs > 0) {
+            if (confDelEl) {
+                if (mostrarDel) {
+                    confDelEl.style.removeProperty('display');
+                    confDelEl.style.display = 'flex';
+                } else {
+                    confDelEl.style.setProperty('display', 'none', 'important');
+                }
+            }
+
+            if (mostrarTexto && autoLimparMs > 0) {
                 const textoEsperado = texto;
                 statusTimeoutId = setTimeout(() => {
                     if (statusEl && statusEl.textContent === textoEsperado) {
@@ -616,7 +636,7 @@
                 avisoAuth.style.display = 'block';
                 menuContainer.style.display = 'none';
                 document.getElementById('nav-menu').style.display = 'none';
-                definirEstadoPesquisa('', false);
+                definirEstadoPesquisa('', null);
             }
         });
 
@@ -773,30 +793,31 @@
 
             if (!termo) return;
 
-            definirEstadoPesquisa(`A preencher "${termo}"...`, false, 'secondary');
+            definirEstadoPesquisa(`A preencher "${termo}"...`, null, 'secondary');
 
             try {
                 if (marcaAlvo === 'Lego') {
                     await autoPreencherLego(termo);
-                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', false, 'secondary');
+                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', null, 'secondary');
                 } else if (marcaAlvo === 'Funko Pop' || marcaAlvo === 'Mini GT' || marcaAlvo === 'Hot Wheels') {
                     await autoPreencherProxy(marcaAlvo, termo);
-                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, false, 'secondary');
+                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, null, 'secondary');
                 } else {
-                    definirEstadoPesquisa('', false);
+                    definirEstadoPesquisa('', null);
                 }
             } catch (erro) {
                 console.error(erro);
-                definirEstadoPesquisa('Sem auto-preenchimento automático', false, 'secondary');
+                definirEstadoPesquisa('Sem auto-preenchimento automático', null, 'secondary');
             }
         };
 
         // --- AÇÃO DO BOTÃO PESQUISAR ---
         function executarPesquisaInteligente() {
             const termo = document.getElementById('input-pesquisa').value.trim();
+            idPendenteEliminacao = '';
             if (!termo) {
                 termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('', false);
+                definirEstadoPesquisa('', null);
                 return;
             }
 
@@ -804,12 +825,12 @@
 
             if (existente) {
                 termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('Encontrado na coleção', false, 'success');
+                definirEstadoPesquisa('Encontrado na coleção', null, 'success');
                 preencherFormulario(existente, { scroll: false });
             } else {
                 termoPendenteConfirmacao = termo;
                 limparFormulario();
-                definirEstadoPesquisa('', true);
+                definirEstadoPesquisa('', 'adicionar');
             }
         }
 
@@ -822,9 +843,32 @@
         document.getElementById('btn-confirmar-nao').addEventListener('click', () => {
             termoPendenteConfirmacao = '';
             document.getElementById('input-pesquisa').value = '';
-            definirEstadoPesquisa('', false);
+            definirEstadoPesquisa('', null);
             limparFormulario();
             document.getElementById('input-pesquisa').focus();
+        });
+
+        document.getElementById('btn-eliminar-sim').addEventListener('click', async () => {
+            const id = idPendenteEliminacao || document.getElementById('item-id').value;
+            idPendenteEliminacao = '';
+            if (!id) return;
+
+            try {
+                await deleteDoc(doc(db, "inventario", id));
+                limparFormulario();
+                document.getElementById('input-pesquisa').value = '';
+                termoPendenteConfirmacao = '';
+                definirEstadoPesquisa('Item eliminado com sucesso', null, 'success', 4000);
+                await carregarListaItens({ preservarStatus: true });
+            } catch (error) {
+                console.error("Erro ao apagar:", error);
+                definirEstadoPesquisa('Erro ao apagar o item', null, 'danger', 5000);
+            }
+        });
+
+        document.getElementById('btn-eliminar-nao').addEventListener('click', () => {
+            idPendenteEliminacao = '';
+            definirEstadoPesquisa('Encontrado na coleção', null, 'success');
         });
 
         window.atualizarPreviewImagem = function() {
@@ -842,7 +886,7 @@
         // --- FIRESTORE CRUD ---
         async function carregarListaItens({ preservarStatus = false } = {}) {
             if (!preservarStatus) {
-                definirEstadoPesquisa('A carregar inventário...', false, 'secondary');
+                definirEstadoPesquisa('A carregar inventário...', null, 'secondary');
             }
 
             try {
@@ -854,11 +898,11 @@
 
                 atualizarContadores();
                 if (!preservarStatus) {
-                    definirEstadoPesquisa('', false);
+                    definirEstadoPesquisa('', null);
                 }
             } catch (error) {
                 console.error("Erro ao carregar inventário:", error);
-                definirEstadoPesquisa('Erro ao carregar inventário', false, 'danger');
+                definirEstadoPesquisa('Erro ao carregar inventário', null, 'danger');
             }
         }
 
@@ -889,12 +933,14 @@
         });
         document.getElementById('btn-limpar-pesquisa').addEventListener('click', () => {
             termoPendenteConfirmacao = '';
+            idPendenteEliminacao = '';
             document.getElementById('input-pesquisa').value = '';
-            definirEstadoPesquisa('', false);
+            definirEstadoPesquisa('', null);
             limparFormulario();
         });
 
         window.limparFormulario = function() {
+            idPendenteEliminacao = '';
             document.getElementById('item-form').reset();
             document.getElementById('item-id').value = '';
             document.getElementById('LinkSerie').value = '';
@@ -911,6 +957,7 @@
         }
 
         function preencherFormulario(item, opts = { scroll: true }) {
+            idPendenteEliminacao = '';
             document.getElementById('item-id').value = item.id;
             document.getElementById('NomeNaColecao').value = item.NomeNaColecao || '';
             definirMarcaNoSelect(item.Marca || 'Lego');
@@ -948,6 +995,7 @@
 
         document.getElementById('item-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            idPendenteEliminacao = '';
             const id = document.getElementById('item-id').value;
 
             const imagensStr = document.getElementById('Imagem').value;
@@ -981,38 +1029,28 @@
             try {
                 if (id) {
                     await setDoc(doc(db, "inventario", id), dadosItem, { merge: true });
-                    definirEstadoPesquisa('Item atualizado com sucesso', false, 'success', 4000);
+                    definirEstadoPesquisa('Item atualizado com sucesso', null, 'success', 4000);
                 } else {
                     await addDoc(collection(db, "inventario"), dadosItem);
                     limparFormulario();
                     document.getElementById('input-pesquisa').value = '';
                     termoPendenteConfirmacao = '';
-                    definirEstadoPesquisa('Adicionado com sucesso ao inventário', false, 'success', 4000);
+                    definirEstadoPesquisa('Adicionado com sucesso ao inventário', null, 'success', 4000);
                 }
                 await carregarListaItens({ preservarStatus: true });
             } catch (error) {
                 console.error("Erro ao guardar:", error);
-                definirEstadoPesquisa('Erro ao guardar o item', false, 'danger', 5000);
+                definirEstadoPesquisa('Erro ao guardar o item', null, 'danger', 5000);
             }
         });
 
-        window.apagarItem = async function() {
+        window.apagarItem = function() {
             const id = document.getElementById('item-id').value;
             if (!id) return;
 
-            if (confirm('Tens a certeza de que queres eliminar este item?')) {
-                try {
-                    await deleteDoc(doc(db, "inventario", id));
-                    limparFormulario();
-                    document.getElementById('input-pesquisa').value = '';
-                    termoPendenteConfirmacao = '';
-                    definirEstadoPesquisa('Item eliminado com sucesso', false, 'success', 4000);
-                    await carregarListaItens({ preservarStatus: true });
-                } catch (error) {
-                    console.error("Erro ao apagar:", error);
-                    definirEstadoPesquisa('Erro ao apagar o item', false, 'danger', 5000);
-                }
-            }
+            termoPendenteConfirmacao = '';
+            idPendenteEliminacao = id;
+            definirEstadoPesquisa('', 'eliminar');
         }
 
         verificarCamposPorMarca();
