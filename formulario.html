@@ -341,6 +341,17 @@
                                 <label for="Imagem" class="form-label">Links das Imagens (URLs separadas por vírgula)</label>
                                 <input type="text" class="form-control" id="Imagem" placeholder="https://..., https://..." oninput="atualizarPreviewImagem()">
                                 <div id="preview-container" class="mt-2 d-flex flex-wrap gap-2" style="display:none;"></div>
+
+                                <div id="seletor-imagens-minigt-container" class="mt-2" style="display:none;">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="small fw-semibold text-secondary">Mini GT — imagens encontradas (seleciona até 2 para guardar):</span>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="inverterOrdemImagensMiniGT()">Trocar 1.ª ↔ 2.ª</button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="limparSelecaoImagensMiniGT()">Limpar</button>
+                                        </div>
+                                    </div>
+                                    <div id="seletor-imagens-minigt-grid" class="d-flex flex-wrap gap-2"></div>
+                                </div>
                             </div>
 
                             <div class="d-flex justify-content-between gap-2 pt-2">
@@ -397,6 +408,7 @@
         let termoPendenteConfirmacao = '';
         let idPendenteEliminacao = '';
         let statusTimeoutId = null;
+        let candidatasMiniGTAtuais = [];
 
         let idPendenteEdicao = new URLSearchParams(window.location.search).get('id')
             || new URLSearchParams(window.location.search).get('edit')
@@ -417,6 +429,120 @@
                 )
                 .replace(/^https:\/\/funko\.com\/dw\/image\/v2\/[^/]+\//i, 'https://funko.com/')
                 .split('?')[0];
+        }
+
+        function ehMarcaMiniGTAtual() {
+            const marcaForm = normalizarMarca(document.getElementById('Marca').value);
+            const marcaFiltro = normalizarMarca(document.getElementById('select-categoria-pesquisa').value);
+            return marcaForm === 'minigt' || marcaFiltro === 'minigt';
+        }
+
+        function obterUrlsCampoImagem() {
+            return document.getElementById('Imagem').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(u => /^https?:\/\//i.test(u) && /\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.test(u));
+        }
+
+        function urlImagemMiniGTValida(url) {
+            const u = String(url || '').trim();
+            if (!/^https?:\/\//i.test(u)) return false;
+            if (/\.(?:js|css|woff2?|ttf|svg|ico)(?:[?#].*)?$/i.test(u)) return false;
+            return /\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.test(u) || /\/upload\/(?:picfile|picfile_list)\//i.test(u);
+        }
+
+        function definirCandidatasMiniGT(extras = []) {
+            if (!ehMarcaMiniGTAtual()) {
+                candidatasMiniGTAtuais = [];
+                renderizarSeletorMiniGT();
+                return;
+            }
+            const atuais = obterUrlsCampoImagem();
+            const unidas = [...new Set([
+                ...atuais,
+                ...(Array.isArray(extras) ? extras : []).filter(urlImagemMiniGTValida).map(u => u.trim())
+            ])].filter(urlImagemMiniGTValida);
+            candidatasMiniGTAtuais = unidas.slice(0, 30);
+            renderizarSeletorMiniGT();
+        }
+
+        window.alternarImagemMiniGT = function(url) {
+            if (!ehMarcaMiniGTAtual()) return;
+            const selecionadas = obterUrlsCampoImagem();
+            const idx = selecionadas.indexOf(url);
+
+            if (idx !== -1) {
+                selecionadas.splice(idx, 1);
+            } else if (selecionadas.length >= 2) {
+                selecionadas[1] = url;
+            } else {
+                selecionadas.push(url);
+            }
+
+            document.getElementById('Imagem').value = selecionadas.join(', ');
+            atualizarPreviewImagem();
+            renderizarSeletorMiniGT();
+        };
+
+        window.inverterOrdemImagensMiniGT = function() {
+            if (!ehMarcaMiniGTAtual()) return;
+            const selecionadas = obterUrlsCampoImagem();
+            if (selecionadas.length < 2) return;
+            document.getElementById('Imagem').value = [selecionadas[1], selecionadas[0]].join(', ');
+            atualizarPreviewImagem();
+            renderizarSeletorMiniGT();
+        };
+
+        window.limparSelecaoImagensMiniGT = function() {
+            document.getElementById('Imagem').value = '';
+            atualizarPreviewImagem();
+            renderizarSeletorMiniGT();
+        };
+
+        function renderizarSeletorMiniGT() {
+            const container = document.getElementById('seletor-imagens-minigt-container');
+            const grid = document.getElementById('seletor-imagens-minigt-grid');
+            if (!container || !grid) return;
+
+            if (!ehMarcaMiniGTAtual() || candidatasMiniGTAtuais.length <= 1) {
+                container.style.display = 'none';
+                grid.innerHTML = '';
+                return;
+            }
+
+            const selecionadas = obterUrlsCampoImagem();
+            grid.innerHTML = candidatasMiniGTAtuais.map((url, indice) => {
+                const pos = selecionadas.indexOf(url);
+                const badge = pos === 0
+                    ? '<span class="badge bg-primary position-absolute top-0 start-0 m-1">1º selecionada</span>'
+                    : pos === 1
+                        ? '<span class="badge bg-success position-absolute top-0 start-0 m-1">2º selecionada</span>'
+                        : '';
+                const borderClass = pos === 0 ? 'border-primary border-3' : pos === 1 ? 'border-success border-3' : 'border-secondary';
+                return `
+                    <button type="button" data-minigt-index="${indice}" aria-pressed="${pos !== -1}"
+                        class="position-relative p-1 bg-white border rounded ${borderClass}"
+                        style="width: 112px; height: 112px; cursor:pointer;"
+                        title="${pos === -1 ? 'Selecionar imagem' : 'Retirar seleção'}">
+                        ${badge}
+                        <img src="${url}" alt="Candidata Mini GT ${indice + 1}" loading="lazy"
+                            style="width:100%;height:100%;object-fit:contain;pointer-events:none;"
+                            onerror="this.closest('button').style.display='none';">
+                    </button>`;
+            }).join('');
+
+            // Delegação de eventos: funciona mesmo depois de o seletor ser redesenhado.
+            if (!grid.dataset.minigtClickBound) {
+                grid.addEventListener('click', (evento) => {
+                    const botao = evento.target.closest('button[data-minigt-index]');
+                    if (!botao || !grid.contains(botao)) return;
+                    const indice = Number(botao.dataset.minigtIndex);
+                    const url = candidatasMiniGTAtuais[indice];
+                    if (url) window.alternarImagemMiniGT(url);
+                });
+                grid.dataset.minigtClickBound = '1';
+            }
+            container.style.display = 'block';
         }
 
         function obterToyNumber(item) {
@@ -691,6 +817,10 @@
                 labelNumColecao.textContent = 'Nº na Coleção';
                 labelColecao.textContent = 'Série / Coleção (ex: Pantone, Star Wars)';
             }
+
+            if (normalizarMarca(marca) !== 'minigt') {
+                definirCandidatasMiniGT([]);
+            }
         }
 
         async function autoPreencherLego(rawNum) {
@@ -782,12 +912,16 @@
                     : (item.mainImage ? [item.mainImage] : []);
                 const imgsLimpas = [...new Set(listaImgs.map(normalizarUrlImagemFunko).filter(Boolean))].slice(0, 2);
                 document.getElementById('Imagem').value = imgsLimpas.join(', ');
+                definirCandidatasMiniGT([]);
             } else if (marca === 'Mini GT') {
                 document.getElementById('Tipo').value = 'Carro 1/64';
                 document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
-                document.getElementById('Imagem').value = Array.isArray(item.images) && item.images.length > 0
-                    ? item.images.join(', ')
-                    : (item.mainImage || '');
+                const listaIniciais = Array.isArray(item.images) && item.images.length > 0
+                    ? item.images
+                    : (item.mainImage ? [item.mainImage] : []);
+                const imagensValidas = [...new Set(listaIniciais.filter(urlImagemMiniGTValida))];
+                document.getElementById('Imagem').value = imagensValidas.slice(0, 2).join(', ');
+                definirCandidatasMiniGT(Array.isArray(item.allImages) ? item.allImages : (item.images || []));
             } else {
                 document.getElementById('Tipo').value = 'Carro 1/64';
                 if (item.year) document.getElementById('Ano').value = item.year;
@@ -796,6 +930,7 @@
                 document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
                 document.getElementById('NumeroNaColecao').value = extrairNumeroColecaoHotWheels(item);
                 document.getElementById('Imagem').value = item.mainImage || '';
+                definirCandidatasMiniGT([]);
             }
 
             document.getElementById('Descricao').value = item.description || '';
@@ -910,10 +1045,7 @@
         });
 
         window.atualizarPreviewImagem = function() {
-            const urls = document.getElementById('Imagem').value
-                .split(',')
-                .map(s => s.trim())
-                .filter(s => s.startsWith('http'));
+            const urls = obterUrlsCampoImagem();
             const container = document.getElementById('preview-container');
             if (urls.length > 0) {
                 container.innerHTML = urls
@@ -1013,6 +1145,7 @@
             document.getElementById('item-id').value = '';
             document.getElementById('LinkSerie').value = '';
             document.getElementById('preview-container').style.display = 'none';
+            definirCandidatasMiniGT([]);
             atualizarLinkSerie('');
             document.getElementById('form-titulo').textContent = 'Adicionar Novo Item';
             document.getElementById('btn-guardar').textContent = 'Guardar Novo Item';
@@ -1053,6 +1186,12 @@
             verificarCamposPorMarca();
             atualizarPreviewImagem();
 
+            if (normalizarMarca(item.Marca) === 'minigt') {
+                definirCandidatasMiniGT(Array.isArray(item.Imagem) ? item.Imagem : []);
+            } else {
+                definirCandidatasMiniGT([]);
+            }
+
             document.getElementById('form-titulo').textContent = 'Editar Item: ' + (item.NomeNaColecao || '');
             document.getElementById('btn-guardar').textContent = 'Atualizar Item';
             document.getElementById('btn-apagar').style.display = 'block';
@@ -1066,8 +1205,7 @@
             idPendenteEliminacao = '';
             const id = document.getElementById('item-id').value;
 
-            const imagensStr = document.getElementById('Imagem').value;
-            const imagensArray = imagensStr ? imagensStr.split(',').map(s => s.trim()).filter(s => s.length > 0) : [];
+            const imagensArray = obterUrlsCampoImagem();
             const toyNumberRaw = document.getElementById('ToyNumber').value.trim();
             const numColecaoRaw = document.getElementById('NumeroNaColecao').value.trim();
             const numeroSerieRaw = String(document.getElementById('NumeroSerie').value || '').trim();
