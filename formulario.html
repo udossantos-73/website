@@ -229,71 +229,6 @@
                     </div>
                     <div class="card-body p-4">
 
-                        <!-- Caixa Exclusiva para Auto-Preenchimento LEGO -->
-                        <div id="box-auto-lego" class="alert alert-warning border-warning mb-4" style="display: none;">
-                            <label for="input-lego-set" class="form-label fw-bold mb-1">🧱 Importação Rápida LEGO (Rebrickable)</label>
-                            <div class="input-group">
-                                <input type="text" id="input-lego-set" class="form-control" placeholder="Insere o nº do Set (ex: 77243)">
-                                <button class="btn btn-warning fw-bold" type="button" id="btn-buscar-lego">Auto-preencher</button>
-                            </div>
-                            <small class="text-muted">Preenche automaticamente nome, tema, ano, peças e imagem oficial.</small>
-                        </div>
-
-                        <!-- Caixa Exclusiva para Auto-Preenchimento FUNKO POP (Com Grelha Visual de Imagens) -->
-                        <div id="box-auto-funko" class="alert alert-info border-info mb-4" style="display: none;">
-                            <label for="input-funko-apify" class="form-label fw-bold mb-1">👾 Pesquisa Visual Funko Pop (Nº + Nome)</label>
-                            <div class="input-group mb-2">
-                                <select id="select-store-apify" class="form-select" style="max-width: 85px;" title="Loja Oficial Funko">
-                                    <option value="PT" selected>PT</option>
-                                    <option value="US">US</option>
-                                </select>
-                                <input type="text" id="input-funko-apify" class="form-control" placeholder="Ex: 410 Darth Maul, Verstappen...">
-                                <button class="btn btn-primary-blue fw-bold" type="button" id="btn-buscar-funko-apify">Pesquisar</button>
-                            </div>
-                            <div id="status-apify" class="small text-primary fw-semibold mb-2" style="display: none;">
-                                ⏳ A pesquisar no HobbyDB, Loja Oficial e Catálogo Local (10-20 segundos)...
-                            </div>
-
-                            <!-- Grelha Visual de Miniaturas -->
-                            <div id="galeria-resultados-apify" class="row row-cols-2 row-cols-md-3 g-2 mt-2 p-2 bg-white rounded border" style="display: none; max-height: 360px; overflow-y: auto;"></div>
-
-                            <small class="text-muted d-block mt-1">Clica na imagem do Funko correto para preencher o formulário.</small>
-                        </div>
-
-                        <!-- Caixa Exclusiva para Auto-Preenchimento MINI GT (Catálogo Oficial TSM Model) -->
-                        <div id="box-auto-minigt" class="alert alert-primary border-primary mb-4" style="display: none;">
-                            <label for="input-minigt-busca" class="form-label fw-bold mb-1">🏎️ Pesquisa Rápida Mini GT (Catálogo Oficial)</label>
-                            <div class="input-group mb-2">
-                                <input type="text" id="input-minigt-busca" class="form-control" placeholder="Insere o nº (ex: MGT00904-007E ou 642) ou modelo...">
-                                <button class="btn btn-primary-blue fw-bold" type="button" id="btn-buscar-minigt">Pesquisar</button>
-                            </div>
-                            <div id="status-minigt" class="small text-primary fw-semibold mb-2" style="display: none;">
-                                ⏳ A consultar catálogo oficial Mini GT...
-                            </div>
-
-                            <!-- Grelha Visual de Miniaturas Mini GT -->
-                            <div id="galeria-resultados-minigt" class="row row-cols-2 row-cols-md-3 g-2 mt-2 p-2 bg-white rounded border" style="display: none; max-height: 360px; overflow-y: auto;"></div>
-
-                            <small class="text-muted d-block mt-1">Clica no modelo Mini GT correto para preencher número, fabricante, nome e foto.</small>
-                        </div>
-
-                        <!-- Caixa Exclusiva para Auto-Preenchimento HOT WHEELS (Catálogo Wiki) -->
-                        <div id="box-auto-hotwheels" class="alert alert-danger border-danger mb-4" style="display: none;">
-                            <label for="input-hotwheels-busca" class="form-label fw-bold mb-1">🔥 Pesquisa Rápida Hot Wheels (Catálogo Wiki)</label>
-                            <div class="input-group mb-2">
-                                <input type="text" id="input-hotwheels-busca" class="form-control" placeholder="Insere o modelo ou nº (ex: Porsche 934/5, JJJ62, Senna)...">
-                                <button class="btn btn-primary-blue fw-bold" type="button" id="btn-buscar-hotwheels">Pesquisar</button>
-                            </div>
-                            <div id="status-hotwheels" class="small text-danger fw-semibold mb-2" style="display: none;">
-                                ⏳ A consultar catálogo Hot Wheels...
-                            </div>
-
-                            <!-- Grelha Visual de Miniaturas Hot Wheels -->
-                            <div id="galeria-resultados-hotwheels" class="row row-cols-2 row-cols-md-3 g-2 mt-2 p-2 bg-white rounded border" style="display: none; max-height: 360px; overflow-y: auto;"></div>
-
-                            <small class="text-muted d-block mt-1">Clica no modelo Hot Wheels correto para preencher série, ano, referência e foto.</small>
-                        </div>
-
                         <form id="item-form">
                             <input type="hidden" id="item-id">
                             <input type="hidden" id="LinkSerie">
@@ -460,9 +395,6 @@
         };
 
         let todosOsItens = [];
-        let resultadosApify = [];
-        let resultadosMiniGT = [];
-        let resultadosHotWheels = [];
         let secaoAtual = 'Todos';
 
         function normalizarMarca(v) {
@@ -542,7 +474,6 @@
                 return true;
             });
 
-            // 1. Correspondência exata por ToyNumber / Nº na coleção
             const exatoNumero = candidatos.find(item => {
                 const toy = obterToyNumber(item).toLowerCase();
                 const numCol = obterNumeroColecao(item).toLowerCase();
@@ -550,13 +481,11 @@
             });
             if (exatoNumero) return exatoNumero;
 
-            // 2. Correspondência exata por nome
             const exatoNome = candidatos.find(item =>
                 String(item.NomeNaColecao || '').trim().toLowerCase() === termo
             );
             if (exatoNome) return exatoNome;
 
-            // 3. Correspondência parcial única
             const parciais = candidatos.filter(item => {
                 const nome = String(item.NomeNaColecao || '').toLowerCase();
                 const toy = obterToyNumber(item).toLowerCase();
@@ -670,27 +599,16 @@
 
         window.verificarCamposPorMarca = function() {
             const marca = document.getElementById('Marca').value;
-            const boxLego = document.getElementById('box-auto-lego');
-            const boxFunko = document.getElementById('box-auto-funko');
-            const boxMiniGT = document.getElementById('box-auto-minigt');
-            const boxHotWheels = document.getElementById('box-auto-hotwheels');
             const labelToyNumber = document.getElementById('label-toy-number');
             const labelNumColecao = document.getElementById('label-num-colecao');
             const labelColecao = document.getElementById('label-colecao');
 
-            boxLego.style.display = 'none';
-            boxFunko.style.display = 'none';
-            boxMiniGT.style.display = 'none';
-            boxHotWheels.style.display = 'none';
-
             if (marca === 'Lego') {
-                boxLego.style.display = 'block';
                 labelToyNumber.textContent = 'Nº Set LEGO';
                 labelNumColecao.textContent = 'Nº na Coleção';
                 labelColecao.textContent = 'Tema LEGO (ex: Speed Champions)';
                 if (!document.getElementById('Tipo').value) document.getElementById('Tipo').value = 'Set';
             } else if (marca === 'Funko Pop') {
-                boxFunko.style.display = 'block';
                 labelToyNumber.textContent = 'Nº Caixa Funko';
                 labelNumColecao.textContent = 'Nº na Coleção';
                 labelColecao.textContent = 'Franquia / Coleção (ex: Star Wars, Formula 1)';
@@ -698,7 +616,6 @@
                     document.getElementById('Tipo').value = 'Figura';
                 }
             } else if (marca === 'Mini GT') {
-                boxMiniGT.style.display = 'block';
                 labelToyNumber.textContent = 'Nº Mini GT';
                 labelNumColecao.textContent = 'Nº na Coleção';
                 labelColecao.textContent = 'Fabricante / Série (ex: Porsche, Lamborghini)';
@@ -706,7 +623,6 @@
                     document.getElementById('Tipo').value = 'Carro 1/64';
                 }
             } else if (marca === 'Hot Wheels') {
-                boxHotWheels.style.display = 'block';
                 labelToyNumber.textContent = 'Toy Number';
                 labelNumColecao.textContent = 'Nº na Coleção';
                 labelColecao.textContent = 'Série / Coleção (ex: Pantone, Car Culture, Mainline)';
@@ -720,8 +636,88 @@
             }
         }
 
-        // --- AUTO-PREENCHIMENTO EXTERNO PARA NOVO ITEM ---
-        window.iniciarNovoItemComAutoPreenchimento = function(termoRaw, marcaForcada) {
+        // --- AUTO-PREENCHIMENTO SILENCIOSO (SEM CAIXAS VISUAIS) ---
+        async function autoPreencherLego(rawNum) {
+            const setNum = rawNum.includes('-') ? rawNum : `${rawNum}-1`;
+            const resSet = await fetch(`https://rebrickable.com/api/v3/lego/sets/${setNum}/`, {
+                headers: { "Authorization": `key ${REBRICKABLE_API_KEY}` }
+            });
+            if (!resSet.ok) throw new Error('Set não encontrado no Rebrickable.');
+            const set = await resSet.json();
+
+            const resTheme = await fetch(`https://rebrickable.com/api/v3/lego/themes/${set.theme_id}/`, {
+                headers: { "Authorization": `key ${REBRICKABLE_API_KEY}` }
+            });
+            const theme = resTheme.ok ? await resTheme.json() : { name: 'LEGO' };
+
+            const numSetStr = String(rawNum.split('-')[0]).trim();
+
+            document.getElementById('Marca').value = 'Lego';
+            verificarCamposPorMarca();
+            document.getElementById('NomeNaColecao').value = set.name;
+            document.getElementById('Colecao').value = theme.name;
+            atualizarLinkSerie('');
+            document.getElementById('Tipo').value = 'Set';
+            document.getElementById('Ano').value = set.year || '';
+            document.getElementById('ToyNumber').value = numSetStr;
+            document.getElementById('Descricao').value = `${theme.name} (${set.year}) - ${set.num_parts} peças`;
+            document.getElementById('Imagem').value = set.set_img_url || '';
+            atualizarPreviewImagem();
+        }
+
+        async function autoPreencherProxy(marca, termo) {
+            const payload = marca === 'Funko Pop'
+                ? { search: termo, store: 'PT', marca: 'funko' }
+                : marca === 'Mini GT'
+                    ? { search: termo, marca: 'minigt' }
+                    : { search: termo, marca: 'hotwheels' };
+
+            const response = await fetch(APPS_SCRIPT_PROXY_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (data.error) throw new Error(data.error);
+            if (!Array.isArray(data) || data.length === 0) return;
+
+            const item = data[0];
+            document.getElementById('Marca').value = marca;
+            verificarCamposPorMarca();
+            document.getElementById('NomeNaColecao').value = item.name || item.title || '';
+            document.getElementById('Colecao').value = item.license || marca;
+            atualizarLinkSerie(item.seriesUrl || '');
+
+            if (marca === 'Funko Pop') {
+                document.getElementById('Tipo').value = 'Figura';
+                document.getElementById('ToyNumber').value = String(item.boxNumber || item.number || termo).trim();
+                const precoLimpo = parseFloat(String(item.originalPrice || '').replace(/[^0-9.,]/g, '').replace(',', '.'));
+                document.getElementById('ValorMercado').value = !isNaN(precoLimpo) ? precoLimpo : 0;
+                document.getElementById('Imagem').value = Array.isArray(item.images) && item.images.length > 0
+                    ? item.images.join(', ')
+                    : (item.mainImage || '');
+            } else if (marca === 'Mini GT') {
+                document.getElementById('Tipo').value = 'Carro 1/64';
+                document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
+                document.getElementById('Imagem').value = Array.isArray(item.images) && item.images.length > 0
+                    ? item.images.join(', ')
+                    : (item.mainImage || '');
+            } else {
+                document.getElementById('Tipo').value = 'Carro 1/64';
+                if (item.year) document.getElementById('Ano').value = item.year;
+                const elNumSerie = document.getElementById('NumeroSerie');
+                if (elNumSerie) elNumSerie.value = item.seriesNumber || '';
+                document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
+                document.getElementById('NumeroNaColecao').value = extrairNumeroColecaoHotWheels(item);
+                document.getElementById('Imagem').value = item.mainImage || '';
+            }
+
+            document.getElementById('Descricao').value = item.description || '';
+            atualizarPreviewImagem();
+        }
+
+        window.iniciarNovoItemComAutoPreenchimento = async function(termoRaw, marcaForcada) {
             const termo = String(termoRaw || '').trim();
             limparFormulario();
             definirVisibilidadeBotaoAdicionar(true);
@@ -733,30 +729,26 @@
 
             definirMarcaNoSelect(marcaAlvo);
             verificarCamposPorMarca();
-
-            document.getElementById('status-pesquisa-texto').textContent = `Não encontrado na coleção — a pesquisar "${termo}"...`;
+            document.getElementById('ToyNumber').value = termo.replace(/-1$/, '');
 
             if (!termo) return;
 
-            if (marcaAlvo === 'Lego') {
-                const numLimpo = termo.replace(/-1$/, '');
-                document.getElementById('ToyNumber').value = numLimpo;
-                document.getElementById('input-lego-set').value = numLimpo;
-                document.getElementById('btn-buscar-lego').click();
-            } else if (marcaAlvo === 'Funko Pop') {
-                document.getElementById('ToyNumber').value = termo;
-                document.getElementById('input-funko-apify').value = termo;
-                document.getElementById('btn-buscar-funko-apify').click();
-            } else if (marcaAlvo === 'Mini GT') {
-                document.getElementById('ToyNumber').value = termo;
-                document.getElementById('input-minigt-busca').value = termo;
-                document.getElementById('btn-buscar-minigt').click();
-            } else if (marcaAlvo === 'Hot Wheels') {
-                document.getElementById('ToyNumber').value = termo;
-                document.getElementById('input-hotwheels-busca').value = termo;
-                document.getElementById('btn-buscar-hotwheels').click();
-            } else {
-                document.getElementById('ToyNumber').value = termo;
+            const statusEl = document.getElementById('status-pesquisa-texto');
+            statusEl.textContent = `Não encontrado — a preencher "${termo}"...`;
+
+            try {
+                if (marcaAlvo === 'Lego') {
+                    await autoPreencherLego(termo);
+                    statusEl.textContent = 'Dados preenchidos via Rebrickable';
+                } else if (marcaAlvo === 'Funko Pop' || marcaAlvo === 'Mini GT' || marcaAlvo === 'Hot Wheels') {
+                    await autoPreencherProxy(marcaAlvo, termo);
+                    statusEl.textContent = `Dados preenchidos (${marcaAlvo})`;
+                } else {
+                    statusEl.textContent = 'Não encontrado na coleção';
+                }
+            } catch (erro) {
+                console.error(erro);
+                statusEl.textContent = 'Sem auto-preenchimento automático';
             }
         };
 
@@ -780,391 +772,10 @@
             }
         }
 
-        // Botão "+ Adicionar" (só visível quando o item pesquisado não existe na coleção)
         window.confirmarAdicionarItemPesquisado = function() {
             const termo = document.getElementById('input-pesquisa').value.trim();
             if (!termo) return;
             iniciarNovoItemComAutoPreenchimento(termo);
-        };
-
-        // --- AUTO-PREENCHIMENTO LEGO VIA REBRICKABLE ---
-        document.getElementById('btn-buscar-lego').addEventListener('click', async () => {
-            const rawNum = document.getElementById('input-lego-set').value.trim();
-            if (!rawNum) return alert('Insere o número do set LEGO (ex: 77243).');
-
-            const setNum = rawNum.includes('-') ? rawNum : `${rawNum}-1`;
-            const btn = document.getElementById('btn-buscar-lego');
-            btn.textContent = 'A procurar...';
-            btn.disabled = true;
-
-            try {
-                const resSet = await fetch(`https://rebrickable.com/api/v3/lego/sets/${setNum}/`, {
-                    headers: { "Authorization": `key ${REBRICKABLE_API_KEY}` }
-                });
-                if (!resSet.ok) throw new Error('Set não encontrado no Rebrickable.');
-                const set = await resSet.json();
-
-                const resTheme = await fetch(`https://rebrickable.com/api/v3/lego/themes/${set.theme_id}/`, {
-                    headers: { "Authorization": `key ${REBRICKABLE_API_KEY}` }
-                });
-                const theme = resTheme.ok ? await resTheme.json() : { name: 'LEGO' };
-
-                const numSetStr = String(rawNum.split('-')[0]).trim();
-
-                document.getElementById('Marca').value = 'Lego';
-                document.getElementById('NomeNaColecao').value = set.name;
-                document.getElementById('Colecao').value = theme.name;
-                atualizarLinkSerie('');
-                document.getElementById('Tipo').value = 'Set';
-                document.getElementById('Ano').value = set.year || '';
-                document.getElementById('ToyNumber').value = numSetStr;
-                document.getElementById('Descricao').value = `${theme.name} (${set.year}) - ${set.num_parts} peças`;
-                document.getElementById('Imagem').value = set.set_img_url || '';
-
-                atualizarPreviewImagem();
-                document.getElementById('status-pesquisa-texto').textContent = 'Dados preenchidos via Rebrickable';
-
-                const jaExiste = todosOsItens.some(i =>
-                    normalizarMarca(i.Marca) === 'lego' &&
-                    obterToyNumber(i) === numSetStr
-                );
-                if (jaExiste) {
-                    alert(`Atenção: O set ${rawNum} já existe no teu inventário!`);
-                }
-            } catch (erro) {
-                alert('Erro: ' + erro.message);
-            } finally {
-                btn.textContent = 'Auto-preencher';
-                btn.disabled = false;
-            }
-        });
-
-        // --- PESQUISA VISUAL FUNKO POP ---
-        document.getElementById('btn-buscar-funko-apify').addEventListener('click', async () => {
-            const termo = document.getElementById('input-funko-apify').value.trim();
-            const lojaStore = document.getElementById('select-store-apify').value;
-
-            if (!termo) return alert('Escreve o número e/ou nome do Funko Pop (ex: 410 Darth Maul).');
-
-            const btn = document.getElementById('btn-buscar-funko-apify');
-            const statusDiv = document.getElementById('status-apify');
-            const galeria = document.getElementById('galeria-resultados-apify');
-
-            btn.disabled = true;
-            statusDiv.style.display = 'block';
-            galeria.style.display = 'none';
-            galeria.innerHTML = '';
-
-            try {
-                const response = await fetch(APPS_SCRIPT_PROXY_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        search: termo,
-                        store: lojaStore,
-                        marca: 'funko'
-                    })
-                });
-
-                const data = await response.json();
-                if (data.error) throw new Error(data.error);
-
-                resultadosApify = data;
-
-                if (!Array.isArray(resultadosApify) || resultadosApify.length === 0) {
-                    alert(`Nenhum Funko Pop encontrado com "${termo}".`);
-                    return;
-                }
-
-                resultadosApify.forEach((pop, idx) => {
-                    const tagOrigem = pop.origem || '';
-                    const nome = pop.name || pop.title || 'Sem nome';
-                    const num = pop.boxNumber || pop.number || '';
-                    const serie = pop.license || '';
-                    const preco = pop.originalPrice ? ` • ${pop.originalPrice}` : '';
-                    const imgUrl = pop.mainImage || (Array.isArray(pop.images) && pop.images[0]) || 'https://placehold.co/120x120?text=Sem+Foto';
-
-                    const col = document.createElement('div');
-                    col.className = 'col';
-                    col.innerHTML = `
-                        <div class="card h-100 shadow-sm border-secondary" style="cursor: pointer; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'" onclick="selecionarFunkoCard(${idx})">
-                            <img src="${imgUrl}" class="card-img-top p-2" style="height: 115px; object-fit: contain; background: #f8f9fa;" onerror="this.src='https://placehold.co/120x120?text=Sem+Imagem'">
-                            <div class="card-body p-2 text-center">
-                                <span class="badge ${tagOrigem.includes('Loja') ? 'bg-success' : (tagOrigem.includes('HobbyDB') ? 'bg-primary' : 'bg-secondary')} mb-1" style="font-size: 0.65rem;">${tagOrigem}${preco}</span>
-                                <p class="card-title fw-bold mb-1" style="font-size: 0.78rem; line-height: 1.15;">${nome} ${num ? '(#'+num+')' : ''}</p>
-                                <small class="text-muted d-block text-truncate" style="font-size: 0.68rem;">${serie}</small>
-                            </div>
-                        </div>
-                    `;
-                    galeria.appendChild(col);
-                });
-
-                galeria.style.display = 'flex';
-
-            } catch (erro) {
-                console.error(erro);
-                alert('Erro: ' + erro.message);
-            } finally {
-                btn.disabled = false;
-                statusDiv.style.display = 'none';
-            }
-        });
-
-        window.selecionarFunkoCard = function(idx) {
-            const pop = resultadosApify[idx];
-            if (!pop) return;
-
-            document.getElementById('Marca').value = 'Funko Pop';
-            document.getElementById('NomeNaColecao').value = pop.name || pop.title || '';
-            document.getElementById('Colecao').value = pop.license || '';
-            atualizarLinkSerie('');
-            document.getElementById('Tipo').value = 'Figura';
-
-            const numCaixa = String(pop.boxNumber || '').trim();
-            if (numCaixa) {
-                document.getElementById('ToyNumber').value = numCaixa;
-            } else {
-                const termoPesquisa = document.getElementById('input-funko-apify').value;
-                const matchPesquisa = termoPesquisa.match(/\b(\d{1,4})\b/);
-                if (matchPesquisa) {
-                    document.getElementById('ToyNumber').value = matchPesquisa[1];
-                }
-            }
-
-            const precoRaw = pop.originalPrice || '';
-            const precoLimpo = parseFloat(String(precoRaw).replace(/[^0-9.,]/g, '').replace(',', '.'));
-            document.getElementById('ValorMercado').value = !isNaN(precoLimpo) ? precoLimpo : 0;
-
-            document.getElementById('Descricao').value = pop.description || '';
-
-            if (Array.isArray(pop.images) && pop.images.length > 0) {
-                document.getElementById('Imagem').value = pop.images.join(', ');
-            } else if (pop.mainImage) {
-                document.getElementById('Imagem').value = pop.mainImage;
-            } else {
-                document.getElementById('Imagem').value = '';
-            }
-
-            atualizarPreviewImagem();
-            document.getElementById('galeria-resultados-apify').style.display = 'none';
-        };
-
-        // --- PESQUISA VISUAL MINI GT ---
-        document.getElementById('btn-buscar-minigt').addEventListener('click', async () => {
-            const termo = document.getElementById('input-minigt-busca').value.trim();
-            if (!termo) return alert('Insere o número (ex: MGT00904-007E ou 642) ou nome do modelo Mini GT.');
-
-            const btn = document.getElementById('btn-buscar-minigt');
-            const statusDiv = document.getElementById('status-minigt');
-            const galeria = document.getElementById('galeria-resultados-minigt');
-
-            btn.disabled = true;
-            statusDiv.style.display = 'block';
-            galeria.style.display = 'none';
-            galeria.innerHTML = '';
-
-            try {
-                const response = await fetch(APPS_SCRIPT_PROXY_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        search: termo,
-                        marca: 'minigt'
-                    })
-                });
-
-                const data = await response.json();
-                if (data.error) throw new Error(data.error);
-
-                resultadosMiniGT = data;
-
-                if (!Array.isArray(resultadosMiniGT) || resultadosMiniGT.length === 0) {
-                    alert(`Nenhum modelo Mini GT encontrado com "${termo}".`);
-                    return;
-                }
-
-                resultadosMiniGT.forEach((item, idx) => {
-                    const tagOrigem = item.origem || 'Mini GT';
-                    const nome = item.name || 'Sem nome';
-                    const num = item.boxNumber || '';
-                    const fabricante = item.license || '';
-                    const imgUrl = item.mainImage || 'https://placehold.co/120x120?text=MiniGT';
-
-                    const col = document.createElement('div');
-                    col.className = 'col';
-                    col.innerHTML = `
-                        <div class="card h-100 shadow-sm border-secondary" style="cursor: pointer; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'" onclick="selecionarMiniGTCard(${idx})">
-                            <img src="${imgUrl}" class="card-img-top p-2" style="height: 115px; object-fit: contain; background: #f8f9fa;" onerror="this.src='https://placehold.co/120x120?text=MiniGT'">
-                            <div class="card-body p-2 text-center">
-                                <span class="badge ${tagOrigem.includes('Oficial') ? 'bg-primary' : 'bg-secondary'} mb-1" style="font-size: 0.65rem;">${tagOrigem}</span>
-                                <p class="card-title fw-bold mb-1" style="font-size: 0.78rem; line-height: 1.15;">${num ? num+' - ' : ''}${nome}</p>
-                                <small class="text-muted d-block text-truncate" style="font-size: 0.68rem;">${fabricante}</small>
-                            </div>
-                        </div>
-                    `;
-                    galeria.appendChild(col);
-                });
-
-                galeria.style.display = 'flex';
-
-            } catch (erro) {
-                console.error(erro);
-                alert('Erro: ' + erro.message);
-            } finally {
-                btn.disabled = false;
-                statusDiv.style.display = 'none';
-            }
-        });
-
-        window.selecionarMiniGTCard = function(idx) {
-            const item = resultadosMiniGT[idx];
-            if (!item) return;
-
-            document.getElementById('Marca').value = 'Mini GT';
-            document.getElementById('NomeNaColecao').value = item.name || '';
-            document.getElementById('Colecao').value = item.license || 'Mini GT';
-            atualizarLinkSerie('');
-            document.getElementById('Tipo').value = 'Carro 1/64';
-
-            const termoPesquisa = document.getElementById('input-minigt-busca').value.trim();
-            const matchMgt = termoPesquisa.match(/MGT0*\d{1,4}(?:-[A-Z0-9]+)?/i);
-            const matchNum = termoPesquisa.match(/\b(\d{1,4})\b/);
-
-            let refFinal = String(item.boxNumber || '').trim();
-            if (!refFinal && matchMgt) {
-                refFinal = matchMgt[0].toUpperCase();
-            } else if (!refFinal && matchNum) {
-                refFinal = "MGT" + String(parseInt(matchNum[1], 10)).padStart(5, "0");
-            }
-
-            document.getElementById('ToyNumber').value = refFinal;
-            document.getElementById('Descricao').value = item.description || '';
-
-            if (Array.isArray(item.images) && item.images.length > 0) {
-                document.getElementById('Imagem').value = item.images.join(', ');
-            } else {
-                document.getElementById('Imagem').value = item.mainImage || '';
-            }
-
-            atualizarPreviewImagem();
-            document.getElementById('galeria-resultados-minigt').style.display = 'none';
-
-            const refNorm = refFinal.toLowerCase();
-            if (refNorm) {
-                const jaExiste = todosOsItens.some(i =>
-                    normalizarMarca(i.Marca) === 'minigt' &&
-                    obterToyNumber(i).toLowerCase() === refNorm
-                );
-                if (jaExiste) {
-                    alert(`Atenção: O Mini GT ${refFinal} já existe no teu inventário!`);
-                }
-            }
-        };
-
-        // --- PESQUISA VISUAL HOT WHEELS ---
-        document.getElementById('btn-buscar-hotwheels').addEventListener('click', async () => {
-            const termo = document.getElementById('input-hotwheels-busca').value.trim();
-            if (!termo) return alert('Insere o nome ou código do Hot Wheels (ex: Porsche 934/5 ou JJJ62).');
-
-            const btn = document.getElementById('btn-buscar-hotwheels');
-            const statusDiv = document.getElementById('status-hotwheels');
-            const galeria = document.getElementById('galeria-resultados-hotwheels');
-
-            btn.disabled = true;
-            statusDiv.style.display = 'block';
-            galeria.style.display = 'none';
-            galeria.innerHTML = '';
-
-            try {
-                const response = await fetch(APPS_SCRIPT_PROXY_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        search: termo,
-                        marca: 'hotwheels'
-                    })
-                });
-
-                const data = await response.json();
-                if (data.error) throw new Error(data.error);
-
-                resultadosHotWheels = data;
-
-                if (!Array.isArray(resultadosHotWheels) || resultadosHotWheels.length === 0) {
-                    alert(`Nenhum modelo Hot Wheels encontrado com "${termo}".`);
-                    return;
-                }
-
-                resultadosHotWheels.forEach((item, idx) => {
-                    const nome = item.name || 'Sem nome';
-                    const num = item.boxNumber || '';
-                    const colNum = extrairNumeroColecaoHotWheels(item);
-                    const serie = item.license || 'Hot Wheels';
-                    const serieBadge = item.seriesNumber ? `${serie} (${item.seriesNumber})` : serie;
-                    const ano = item.year ? ` (${item.year})` : '';
-                    const imgUrl = item.mainImage || 'https://placehold.co/120x120?text=Hot+Wheels';
-
-                    const col = document.createElement('div');
-                    col.className = 'col';
-                    col.innerHTML = `
-                        <div class="card h-100 shadow-sm border-secondary" style="cursor: pointer; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'" onclick="selecionarHotWheelsCard(${idx})">
-                            <img src="${imgUrl}" class="card-img-top p-2" style="height: 115px; object-fit: contain; background: #f8f9fa;" onerror="this.src='https://placehold.co/120x120?text=Hot+Wheels'">
-                            <div class="card-body p-2 text-center">
-                                <span class="badge bg-danger mb-1" style="font-size: 0.65rem;">${num || 'Hot Wheels'}${ano}</span>
-                                <p class="card-title fw-bold mb-1" style="font-size: 0.78rem; line-height: 1.15;">${nome}</p>
-                                <small class="text-muted d-block text-truncate" style="font-size: 0.68rem;">${colNum ? '#' + colNum + ' • ' : ''}${serieBadge}</small>
-                            </div>
-                        </div>
-                    `;
-                    galeria.appendChild(col);
-                });
-
-                galeria.style.display = 'flex';
-
-            } catch (erro) {
-                console.error(erro);
-                alert('Erro: ' + erro.message);
-            } finally {
-                btn.disabled = false;
-                statusDiv.style.display = 'none';
-            }
-        });
-
-        window.selecionarHotWheelsCard = function(idx) {
-            const item = resultadosHotWheels[idx];
-            if (!item) return;
-
-            document.getElementById('Marca').value = 'Hot Wheels';
-            document.getElementById('NomeNaColecao').value = item.name || '';
-            document.getElementById('Colecao').value = item.license || 'Hot Wheels';
-            atualizarLinkSerie(item.seriesUrl || '');
-            document.getElementById('Tipo').value = 'Carro 1/64';
-            if (item.year) document.getElementById('Ano').value = item.year;
-
-            const elNumSerie = document.getElementById('NumeroSerie');
-            if (elNumSerie) elNumSerie.value = item.seriesNumber || '';
-
-            const toyFinal = String(item.boxNumber || '').trim();
-            document.getElementById('ToyNumber').value = toyFinal;
-
-            const numColecaoApi = extrairNumeroColecaoHotWheels(item);
-            document.getElementById('NumeroNaColecao').value = numColecaoApi;
-
-            document.getElementById('Descricao').value = item.description || '';
-            document.getElementById('Imagem').value = item.mainImage || '';
-
-            atualizarPreviewImagem();
-            document.getElementById('galeria-resultados-hotwheels').style.display = 'none';
-
-            if (toyFinal) {
-                const jaExiste = todosOsItens.some(i =>
-                    normalizarMarca(i.Marca) === 'hotwheels' &&
-                    obterToyNumber(i).toLowerCase() === toyFinal.toLowerCase()
-                );
-                if (jaExiste) {
-                    alert(`Atenção: O Hot Wheels ${toyFinal} já existe no teu inventário!`);
-                }
-            }
         };
 
         window.atualizarPreviewImagem = function() {
@@ -1234,13 +845,6 @@
             document.getElementById('item-form').reset();
             document.getElementById('item-id').value = '';
             document.getElementById('LinkSerie').value = '';
-            document.getElementById('input-lego-set').value = '';
-            document.getElementById('input-funko-apify').value = '';
-            document.getElementById('input-minigt-busca').value = '';
-            document.getElementById('input-hotwheels-busca').value = '';
-            document.getElementById('galeria-resultados-apify').style.display = 'none';
-            document.getElementById('galeria-resultados-minigt').style.display = 'none';
-            document.getElementById('galeria-resultados-hotwheels').style.display = 'none';
             document.getElementById('preview-container').style.display = 'none';
             atualizarLinkSerie('');
             document.getElementById('form-titulo').textContent = 'Adicionar Novo Item';
