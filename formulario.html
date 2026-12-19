@@ -419,6 +419,10 @@
             const limpo = String(url || '').trim();
             if (!limpo) return '';
             return limpo
+                .replace(
+                    /^https:\/\/funko\.com\/dw\/image\/v2\/[^/]+\/on\/demandware\.static\/-\/Sites-funko-master-catalog\/default\/[^/]+\//i,
+                    'https://funko.com/on/demandware.static/-/Sites-funko-master-catalog/default/'
+                )
                 .replace(/^https:\/\/funko\.com\/dw\/image\/v2\/[^/]+\//i, 'https://funko.com/')
                 .split('?')[0];
         }
