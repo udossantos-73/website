@@ -344,7 +344,7 @@
 
                                 <div id="seletor-imagens-minigt-container" class="mt-2" style="display:none;">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="small fw-semibold text-secondary">Mini GT — escolher imagens (1.ª principal, 2.ª secundária):</span>
+                                        <span class="small fw-semibold text-secondary">Mini GT — imagens encontradas (seleciona até 2 para guardar):</span>
                                         <div class="d-flex gap-1">
                                             <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="inverterOrdemImagensMiniGT()">Trocar 1.ª ↔ 2.ª</button>
                                             <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="limparSelecaoImagensMiniGT()">Limpar</button>
@@ -455,7 +455,7 @@
                 ...atuais,
                 ...extras.filter(u => typeof u === 'string' && u.trim().startsWith('http')).map(u => u.trim())
             ])];
-            candidatasMiniGTAtuais = unidas.slice(0, 8);
+            candidatasMiniGTAtuais = unidas.slice(0, 30);
             renderizarSeletorMiniGT();
         }
 
