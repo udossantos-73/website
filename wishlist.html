@@ -1,1242 +1,763 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestão de Inventário - Miguel Inventory</title>
+    <title>Encomendas & Wishlist - Coleção Privada</title>
     <link rel="icon" type="image/svg+xml" href="images/favicon-lego-face.svg">
     <link rel="icon" type="image/png" sizes="180x180" href="images/favicon-lego-face.png">
     <link rel="apple-touch-icon" sizes="180x180" href="images/favicon-lego-face.png">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" defer></script>
+
     <style>
-        :root {
-            --primary-blue: #0088cc;
-            --primary-blue-hover: #0073ad;
-            --slate-btn: #6c7a89;
-            --slate-btn-hover: #5a6673;
-            --bg-page: #f4f7f6;
-            --border-subtle: #e2e8f0;
-        }
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f7f6;
+        margin: 0;
+        padding: 0 0 40px 0;
+        color: #333;
+    }
 
-        body {
-            background-color: var(--bg-page) !important;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            color: #2d3748;
-        }
+    /* Barra Superior Uniforme */
+    .top-bar {
+        width: 100%;
+        padding: 20px 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        box-sizing: border-box;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
 
-        .top-header {
-            padding: 1.25rem 2rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
+    .title-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
 
-        .btn-portal {
-            background-color: var(--slate-btn);
-            color: #fff;
-            border: none;
-            font-weight: 500;
-            padding: 0.45rem 1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            transition: background-color 0.15s;
-        }
+    .menu-container {
+        position: relative;
+        flex-shrink: 0;
+    }
 
-        .btn-portal:hover {
-            background-color: var(--slate-btn-hover);
-            color: #fff;
-        }
+    .hamburger-btn {
+        background: transparent;
+        border: none;
+        font-size: 1.6rem;
+        cursor: pointer;
+        color: #333;
+        padding: 4px 6px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+    }
 
-        .page-title {
-            color: var(--primary-blue);
-            font-weight: 700;
-            font-size: 1.85rem;
-            margin: 0;
-            text-align: center;
-        }
+    .dropdown-menu {
+        display: none;
+        position: absolute;
+        left: 0;
+        top: 38px;
+        background: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        border: 1px solid #e2e8f0;
+        width: 220px;
+        z-index: 100;
+        overflow: hidden;
+        text-align: left;
+    }
 
-        .title-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
+    .dropdown-menu a {
+        display: block;
+        padding: 12px 16px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: bold;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background-color 0.2s;
+    }
 
-        .menu-container {
-            position: relative;
-            flex-shrink: 0;
-        }
+    .dropdown-menu a:hover { background-color: #f8fafc; }
+    .dropdown-menu a.blue-link { color: #007acc; }
+    .dropdown-menu a.add-link { color: #64748b; }
 
-        .hamburger-btn {
-            background: transparent;
-            border: none;
-            font-size: 1.6rem;
-            cursor: pointer;
-            color: #333;
-            padding: 4px 6px;
-            line-height: 1;
-            display: flex;
-            align-items: center;
-        }
+    .btn-portal {
+        background-color: #6c7a89;
+        color: #ffffff;
+        border: none;
+        font-weight: bold;
+        font-size: 0.9rem;
+        padding: 9px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        transition: background-color 0.2s;
+        display: inline-block;
+    }
+    .btn-portal:hover { background-color: #5a6673; color: #ffffff; }
 
-        .nav-menu {
-            display: none;
-            position: absolute;
-            left: 0;
-            top: 38px;
-            background: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            border: 1px solid #e2e8f0;
-            width: 220px;
-            z-index: 1000;
-            overflow: hidden;
-            text-align: left;
-        }
+    h1 {
+        color: #0088cc;
+        margin: 0;
+        font-size: 1.7rem;
+        text-align: center;
+        line-height: 1.2;
+    }
 
-        .nav-menu a {
-            display: block;
-            padding: 12px 16px;
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: bold;
-            border-bottom: 1px solid #f1f5f9;
-            transition: background-color 0.2s;
-        }
+    .user-area {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
 
-        .nav-menu a:hover { background-color: #f8fafc; }
-        .nav-menu a.blue-link { color: #007acc; }
-        .nav-menu a.add-link { color: #64748b; }
+    .user-first-name {
+        font-weight: bold;
+        font-size: 0.9rem;
+        color: #1e293b;
+    }
 
-        .card {
-            border: 1px solid var(--border-subtle);
-            border-radius: 8px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
-            overflow: hidden;
-        }
+    .btn-logout {
+        background-color: #dc3545;
+        color: #ffffff;
+        border: none;
+        font-weight: bold;
+        font-size: 0.85rem;
+        padding: 7px 13px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .btn-logout:hover { background-color: #bb2d3b; }
 
-        .card-header-blue {
-            background-color: var(--primary-blue) !important;
-            color: #fff !important;
-            padding: 0.75rem 1.15rem;
-            border-bottom: none;
-        }
+    /* Contentor Principal */
+    .container {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 0 16px;
+    }
 
-        .btn-primary-blue {
-            background-color: var(--primary-blue);
-            border-color: var(--primary-blue);
-            color: #fff;
-            font-weight: 500;
-        }
+    /* Barra de Filtros */
+    .filters-bar {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 24px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
 
-        .btn-primary-blue:hover {
-            background-color: var(--primary-blue-hover);
-            border-color: var(--primary-blue-hover);
-            color: #fff;
-        }
+    .filters-bar input, .filters-bar select {
+        padding: 9px 12px;
+        border: 1px solid #cbd5e0;
+        border-radius: 6px;
+        font-size: 0.92rem;
+    }
 
-        .form-label {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #4a5568;
-            margin-bottom: 0.3rem;
-        }
+    .filters-bar input {
+        min-width: 240px;
+        flex: 1;
+        max-width: 380px;
+    }
 
-        .form-control, .form-select {
-            border-color: #cbd5e0;
-            border-radius: 6px;
-            font-size: 0.92rem;
-        }
+    /* Blocos Empilhados (Encomendados e Wishlist) */
+    .section-block {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        margin-bottom: 28px;
+    }
 
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary-blue);
-            box-shadow: 0 0 0 0.2rem rgba(0, 136, 204, 0.18);
+    .section-header {
+        padding: 14px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: #ffffff;
+    }
+
+    .header-encomendado {
+        background: linear-gradient(135deg, #0284c7, #0088cc);
+    }
+
+    .header-wishlist {
+        background: linear-gradient(135deg, #d97706, #f59e0b);
+    }
+
+    .section-header h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .section-meta {
+        font-size: 0.88rem;
+        font-weight: bold;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 4px 12px;
+        border-radius: 20px;
+    }
+
+    /* Lista de Itens dentro de cada Bloco */
+    .items-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 14px;
+        padding: 18px;
+    }
+
+    .item-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #fafafa;
+        transition: background-color 0.15s, transform 0.15s;
+    }
+
+    .item-card:hover {
+        background: #f0f9ff;
+        transform: translateY(-2px);
+    }
+
+    .item-thumb {
+        width: 68px;
+        height: 68px;
+        object-fit: contain;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 4px;
+        flex-shrink: 0;
+    }
+
+    .item-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .item-top-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 4px;
+    }
+
+    .tag-marca {
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 0.72rem;
+        font-weight: bold;
+        padding: 2px 7px;
+        border-radius: 4px;
+    }
+
+    .tag-loja {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+        font-size: 0.75rem;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 4px;
+    }
+
+    .item-title {
+        font-weight: bold;
+        font-size: 0.95rem;
+        color: #1e293b;
+        margin-bottom: 3px;
+        line-height: 1.25;
+    }
+
+    /* Nome clicável (abre o pop-up de detalhes) */
+    .item-name-link {
+        color: #007acc;
+        font-weight: bold;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    .item-name-link:hover {
+        color: #005999;
+        background-color: #e0f2fe;
+    }
+
+    .item-sub {
+        font-size: 0.8rem;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .item-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 6px;
+    }
+
+    .item-price {
+        font-weight: bold;
+        font-size: 0.88rem;
+        color: #0284c7;
+    }
+
+    .btn-edit-mini {
+        font-size: 0.75rem;
+        color: #64748b;
+        text-decoration: none;
+        font-weight: bold;
+        padding: 3px 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        background: #ffffff;
+    }
+    .btn-edit-mini:hover {
+        background: #0088cc;
+        color: #ffffff;
+        border-color: #0088cc;
+    }
+
+    .empty-state {
+        padding: 28px;
+        text-align: center;
+        color: #64748b;
+        font-size: 0.92rem;
+        grid-column: 1 / -1;
+    }
+
+    /* Pop-up de detalhes do item (igual ao do Inventário) */
+    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; justify-content: center; align-items: center; background-color: rgba(0,0,0,0.75); padding: 15px; box-sizing: border-box; }
+    .card-modal-content { background-color: #fff; padding: 25px; border-radius: 12px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .close-button { position: absolute; top: 15px; right: 20px; color: #888; font-size: 28px; font-weight: bold; cursor: pointer; }
+    .close-button:hover { color: #000; }
+
+    .card-header { text-align: center; margin-bottom: 15px; padding-right: 20px; }
+    .card-header h2 { margin: 5px 0; color: #007acc; font-size: 1.4rem; }
+    .card-badge { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.85rem; font-weight: bold; padding: 3px 10px; border-radius: 12px; margin-bottom: 5px; }
+
+    .card-image-wrapper { position: relative; width: 100%; height: 260px; background: #fafafa; border-radius: 8px; border: 1px solid #eee; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; }
+    .card-image-wrapper img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    .nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); color: white; border: none; font-size: 1.2rem; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; z-index: 5; }
+    .nav-arrow:hover { background: rgba(0,0,0,0.9); }
+    .nav-arrow.prev { left: 10px; }
+    .nav-arrow.next { right: 10px; }
+
+    .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.9rem; }
+    .card-grid-item { display: flex; flex-direction: column; }
+    .card-grid-item.full-width { grid-column: span 2; }
+    .card-label { font-size: 0.75rem; color: #64748b; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; }
+    .card-value { color: #1e293b; font-weight: 500; }
+
+    .card-item-navigation { display: flex; justify-content: space-between; align-items: center; margin-top: 15px; padding-top: 15px; border-top: 1px solid #e2e8f0; }
+    .nav-item-btn { background: #007acc; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
+    .nav-item-btn:hover { background: #005999; }
+    .nav-item-btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .item-counter { font-size: 0.85rem; color: #64748b; font-weight: bold; }
+
+    @media (max-width: 600px) {
+        .top-bar {
+            padding: 15px 16px;
         }
+        h1 {
+            font-size: 1.35rem;
+        }
+        .items-grid {
+            grid-template-columns: 1fr;
+            padding: 12px;
+        }
+    }
     </style>
 </head>
 <body>
 
-    <header class="container-fluid top-header">
-        <div>
-            <a href="index.html" class="btn-portal">← Voltar ao Portal</a>
-        </div>
+<header class="top-bar">
+    <a href="index.html" class="btn-portal">&larr; Voltar ao Portal</a>
 
-        <div class="title-row">
-            <div id="menu-container" class="menu-container" style="display:none;">
-                <button type="button" class="hamburger-btn" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
-                <div id="nav-menu" class="nav-menu">
-                    <a href="wishlist.html" class="blue-link">Wishlist</a>
-                    <a href="galerias.html" class="blue-link">Galerias</a>
-                    <a href="inventario.html" class="blue-link">Inventário</a>
-                    <a href="formulario.html" class="add-link">Gerir Inventário</a>
-                    <a href="estatisticas.html" id="admin-stats-btn" class="add-link" style="display:none;">Valor & Estatísticas</a>
-                </div>
-            </div>
-            <h1 class="page-title">Gestão de Inventário</h1>
-        </div>
-
-        <div id="auth-container">
-            <button id="btn-login" class="btn btn-primary-blue btn-sm" style="display:none;" onclick="loginGoogle()">Entrar com Google</button>
-            <div id="user-info" class="small" style="display:none;">
-                <span id="user-name" class="me-2 fw-semibold text-dark"></span>
-                <button class="btn btn-danger btn-sm" onclick="logoutGoogle()">Sair</button>
+    <div class="title-row">
+        <div id="menu-container" class="menu-container" style="display:none;">
+            <button class="hamburger-btn" onclick="toggleMenu()">☰</button>
+            <div id="dropdown-menu" class="dropdown-menu">
+                <a href="wishlist.html" class="blue-link">Wishlist</a>
+                <a href="galerias.html" class="blue-link">Galerias</a>
+                <a href="inventario.html" class="blue-link">Inventário</a>
+                <a href="formulario.html" class="add-link">Gerir Inventário</a>
+                <a href="estatisticas.html" id="admin-stats-btn" class="add-link" style="display:none;">Valor & Estatísticas</a>
             </div>
         </div>
-    </header>
-
-    <div class="container-fluid px-4 mb-5">
-        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
-            <div class="input-group" style="max-width: 280px;">
-                <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar" aria-label="Pesquisar">
-                <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar pesquisa">✕</button>
-            </div>
-
-            <select id="select-categoria-pesquisa" class="form-select" style="max-width: 225px;" aria-label="Escolher marca">
-                <option value="" selected disabled>-- Selecionar marca --</option>
-                <option value="Lego">🧱 Lego (0)</option>
-                <option value="Funko Pop">👾 Funko Pop (0)</option>
-                <option value="Hot Wheels">🔥 Hot Wheels (0)</option>
-                <option value="Mini GT">🏎️ Mini GT (0)</option>
-                <option value="Playmobil">🤠 Playmobil (0)</option>
-                <option value="Outros">📦 Outros (0)</option>
-            </select>
-
-            <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
-        </div>
-
-        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3" style="min-height: 31px;">
-            <span id="status-pesquisa-texto" class="small fw-semibold text-secondary"></span>
-            <div id="confirmacao-adicionar" class="d-flex align-items-center gap-2" style="display: none !important;">
-                <span class="small fw-semibold text-dark">Deseja adicionar ao inventário?</span>
-                <button type="button" class="btn btn-primary-blue btn-sm py-0 px-3" id="btn-confirmar-sim">Sim</button>
-                <button type="button" class="btn btn-outline-secondary bg-white btn-sm py-0 px-3" id="btn-confirmar-nao">Não</button>
-            </div>
-            <div id="confirmacao-eliminar" class="d-flex align-items-center gap-2" style="display: none !important;">
-                <span class="small fw-semibold text-danger">Tens a certeza de que queres eliminar este item?</span>
-                <button type="button" class="btn btn-danger btn-sm py-0 px-3" id="btn-eliminar-sim">Sim</button>
-                <button type="button" class="btn btn-outline-secondary bg-white btn-sm py-0 px-3" id="btn-eliminar-nao">Não</button>
-            </div>
-        </div>
-
-        <div id="estado-auth-aviso" class="text-center text-warning small mb-3" style="display:none;">
-            Clica em <b>Entrar com Google</b> no topo para aceder ao inventário.
-        </div>
-
-        <div class="row justify-content-center">
-            <div class="col-lg-9 col-xl-8">
-                <div class="card shadow">
-                    <div class="card-header card-header-blue">
-                        <h6 class="mb-0 fw-semibold" id="form-titulo">Adicionar Novo Item</h6>
-                    </div>
-                    <div class="card-body p-4">
-
-                        <form id="item-form">
-                            <input type="hidden" id="item-id">
-                            <input type="hidden" id="LinkSerie">
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label for="Marca" class="form-label">Marca / Secção</label>
-                                    <select class="form-select" id="Marca" required onchange="verificarCamposPorMarca()">
-                                        <option value="" selected disabled>-- Selecionar marca --</option>
-                                        <option value="Lego">Lego</option>
-                                        <option value="Funko Pop">Funko Pop</option>
-                                        <option value="Hot Wheels">Hot Wheels</option>
-                                        <option value="Mini GT">Mini GT</option>
-                                        <option value="Playmobil">Playmobil</option>
-                                        <option value="Outros">Outros</option>
-                                    </select>
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label for="Tipo" class="form-label">Tipo (ex: Set, Figura, Carro 1/64)</label>
-                                    <input type="text" class="form-control" id="Tipo">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-2 mb-3">
-                                    <label for="ToyNumber" class="form-label" id="label-toy-number">Toy Number</label>
-                                    <input type="text" class="form-control" id="ToyNumber" placeholder="ex: JJJ62">
-                                </div>
-
-                                <div class="col-md-5 mb-3">
-                                    <label for="NomeNaColecao" class="form-label">Nome na Coleção</label>
-                                    <input type="text" class="form-control" id="NomeNaColecao" required>
-                                </div>
-
-                                <div class="col-md-2 mb-3">
-                                    <label for="NumeroNaColecao" class="form-label" id="label-num-colecao">Nº na Coleção</label>
-                                    <input type="text" class="form-control" id="NumeroNaColecao" placeholder="ex: 120/250">
-                                </div>
-
-                                <div class="col-md-3 mb-3">
-                                    <label for="Estado" class="form-label">Estado</label>
-                                    <select class="form-select" id="Estado" required>
-                                        <option value="Wishlist">Wishlist</option>
-                                        <option value="Encomendado">Encomendado</option>
-                                        <option value="Adquirido" selected>Adquirido</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-3 mb-3">
-                                    <label for="Ano" class="form-label">Ano</label>
-                                    <input type="number" class="form-control" id="Ano">
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label for="Colecao" class="form-label" id="label-colecao">Série / Coleção (ex: Pantone, Car Culture, Mainline)</label>
-                                    <input type="text" class="form-control" id="Colecao" oninput="atualizarLinkSerie()">
-                                    <div id="colecao-link-container" class="mt-1" style="display: none;">
-                                        <a id="colecao-link" href="#" target="_blank" rel="noopener noreferrer" class="small text-decoration-none"></a>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-3 mb-3">
-                                    <label for="NumeroSerie" class="form-label" id="label-num-serie">Nº na Série</label>
-                                    <input type="text" class="form-control" id="NumeroSerie" placeholder="ex: 3/6">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-4 mb-3">
-                                    <label for="Preco" class="form-label">Preço Pago (€)</label>
-                                    <input type="number" step="0.01" class="form-control" id="Preco" value="0">
-                                </div>
-
-                                <div class="col-md-4 mb-3">
-                                    <label for="ValorMercado" class="form-label">Valor de Mercado (€)</label>
-                                    <input type="number" step="0.01" class="form-control" id="ValorMercado" value="0">
-                                </div>
-
-                                <div class="col-md-4 mb-3">
-                                    <label for="Quantidade" class="form-label">Quantidade</label>
-                                    <input type="number" class="form-control" id="Quantidade" value="1">
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label for="Pertence" class="form-label">Pertence a</label>
-                                    <input type="text" class="form-control" id="Pertence" value="Miguel">
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label for="Loja" class="form-label">Loja</label>
-                                    <input type="text" class="form-control" id="Loja">
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="Descricao" class="form-label">Descrição / Notas</label>
-                                <textarea class="form-control" id="Descricao" rows="2"></textarea>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="Imagem" class="form-label">Links das Imagens (URLs separadas por vírgula)</label>
-                                <input type="text" class="form-control" id="Imagem" placeholder="https://..., https://..." oninput="atualizarPreviewImagem()">
-                                <div id="preview-container" class="mt-2 d-flex flex-wrap gap-2" style="display:none;"></div>
-
-                                <div id="seletor-imagens-minigt-container" class="mt-2" style="display:none;">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="small fw-semibold text-secondary">Mini GT — escolher imagens (1.ª principal, 2.ª secundária):</span>
-                                        <div class="d-flex gap-1">
-                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="inverterOrdemImagensMiniGT()">Trocar 1.ª ↔ 2.ª</button>
-                                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="limparSelecaoImagensMiniGT()">Limpar</button>
-                                        </div>
-                                    </div>
-                                    <div id="seletor-imagens-minigt-grid" class="d-flex flex-wrap gap-2"></div>
-                                </div>
-                            </div>
-
-                            <div class="d-flex justify-content-between gap-2 pt-2">
-                                <button type="button" class="btn btn-danger" id="btn-apagar" style="display:none;" onclick="apagarItem()">Eliminar Item</button>
-                                <button type="submit" class="btn btn-primary-blue w-100" id="btn-guardar">Guardar Novo Item</button>
-                            </div>
-
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <h1>Encomendas & Wishlist</h1>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, doc, setDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    <div id="user-area" class="user-area" style="display:none;">
+        <span id="user-first-name" class="user-first-name"></span>
+        <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+</header>
 
-        const REBRICKABLE_API_KEY = "52c39bed082b481c5653232cb85f5bbb";
-        const APPS_SCRIPT_PROXY_URL = "https://script.google.com/macros/s/AKfycbwAIzKIKVnt1Wxa2GU2kfoGPmst9wGf1EYsjQueVaPG-zNfoKwjtLrevhvZYmQlSuh_/exec";
+<div class="container">
+    <!-- Filtros Rápidos para Loja -->
+    <div class="filters-bar">
+        <input type="text" id="filtro-texto" placeholder="Procurar nº do set/caixa, nome ou loja..." oninput="aplicarFiltros()">
+        <select id="filtro-marca" onchange="aplicarFiltros()">
+            <option value="">Todas as Marcas</option>
+            <option value="Lego">🧱 Lego</option>
+            <option value="Funko Pop">👾 Funko Pop</option>
+            <option value="Hot Wheels">🔥 Hot Wheels</option>
+            <option value="Mini GT">🏎️ Mini GT</option>
+            <option value="Playmobil">🤠 Playmobil</option>
+        </select>
+    </div>
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyCDbqy7cBEBkIkhiD4dzbhVKq4leduVEYE",
-            authDomain: "miguel-inventory.firebaseapp.com",
-            projectId: "miguel-inventory",
-            storageBucket: "miguel-inventory.firebasestorage.app",
-            messagingSenderId: "277968569414",
-            appId: "1:277968569414:web:04884bc1932c2c7dbb6b647"
-        };
+    <!-- BLOCO 1: ENCOMENDADOS (EM CIMA) -->
+    <section class="section-block">
+        <div class="section-header header-encomendado">
+            <h2>📦 Encomendados (A Caminho)</h2>
+            <span class="section-meta" id="meta-encomendados">0 itens • 0,00 €</span>
+        </div>
+        <div class="items-grid" id="lista-encomendados">
+            <div class="empty-state">A carregar encomendas...</div>
+        </div>
+    </section>
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-        const auth = getAuth(app);
-        const provider = new GoogleAuthProvider();
+    <!-- BLOCO 2: WISHLIST (EM BAIXO) -->
+    <section class="section-block">
+        <div class="section-header header-wishlist">
+            <h2>⭐ Wishlist (O que falta)</h2>
+            <span class="section-meta" id="meta-wishlist">0 itens • 0,00 €</span>
+        </div>
+        <div class="items-grid" id="lista-wishlist">
+            <div class="empty-state">A carregar wishlist...</div>
+        </div>
+    </section>
+</div>
 
-        const ADMIN_EMAILS = [
-            "ulisses.dos.santos@gmail.com"
-        ];
+<!-- POP-UP COM OS DETALHES DO ITEM -->
+<div id="card-modal" class="modal">
+    <div class="card-modal-content">
+        <span class="close-button" onclick="closeCardModal()">&times;</span>
 
-        const MARCAS_PRINCIPAIS = ['Lego', 'Funko Pop', 'Hot Wheels', 'Mini GT', 'Playmobil'];
+        <div class="card-header">
+            <span class="card-badge" id="card-marca">Marca</span>
+            <h2 id="card-nome">Nome do Item</h2>
+            <div style="font-size: 0.9rem; color: #64748b;">
+                <span id="card-colecao">Coleção</span> #<span id="card-numero">00</span>
+            </div>
+        </div>
 
-        const ROTULOS_CATEGORIA = {
-            'Lego': '🧱 Lego',
-            'Funko Pop': '👾 Funko Pop',
-            'Hot Wheels': '🔥 Hot Wheels',
-            'Mini GT': '🏎️ Mini GT',
-            'Playmobil': '🤠 Playmobil',
-            'Outros': '📦 Outros'
-        };
+        <div class="card-image-wrapper">
+            <button class="nav-arrow prev" id="img-prev-btn" onclick="changeCardImage(-1)">&#10094;</button>
+            <img id="card-img-display" src="" alt="Imagem do Item">
+            <button class="nav-arrow next" id="img-next-btn" onclick="changeCardImage(1)">&#10095;</button>
+        </div>
 
-        let todosOsItens = [];
-        let secaoAtual = '';
-        let termoPendenteConfirmacao = '';
-        let idPendenteEliminacao = '';
-        let statusTimeoutId = null;
-        let candidatasMiniGTAtuais = [];
+        <div class="card-grid">
+            <div class="card-grid-item full-width">
+                <span class="card-label">Descrição</span>
+                <span class="card-value" id="card-descricao">N/A</span>
+            </div>
+            <div class="card-grid-item">
+                <span class="card-label">Origem</span>
+                <span class="card-value" id="card-origem">N/A</span>
+            </div>
+            <div class="card-grid-item">
+                <span class="card-label">Loja</span>
+                <span class="card-value" id="card-loja">N/A</span>
+            </div>
+            <div class="card-grid-item">
+                <span class="card-label">Preço</span>
+                <span class="card-value" id="card-preco">0,00 €</span>
+            </div>
+            <div class="card-grid-item">
+                <span class="card-label">Data de Compra</span>
+                <span class="card-value" id="card-data">N/A</span>
+            </div>
+            <div class="card-grid-item full-width">
+                <span class="card-label">Estado</span>
+                <span class="card-value" id="card-estado">N/A</span>
+            </div>
+        </div>
 
-        let idPendenteEdicao = new URLSearchParams(window.location.search).get('id')
-            || new URLSearchParams(window.location.search).get('edit')
-            || sessionStorage.getItem('editarItemId')
-            || '';
+        <div class="card-item-navigation">
+            <button class="nav-item-btn" id="prev-item-btn" onclick="navigateItem(-1)">&larr; Anterior</button>
+            <span class="item-counter" id="item-counter">Item 1 de 10</span>
+            <button class="nav-item-btn" id="next-item-btn" onclick="navigateItem(1)">Seguinte &rarr;</button>
+        </div>
+    </div>
+</div>
 
-        function normalizarMarca(v) {
-            return String(v || '').toLowerCase().replace(/\s+/g, '');
-        }
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 
-        function normalizarUrlImagemFunko(url) {
-            const limpo = String(url || '').trim();
-            if (!limpo) return '';
-            return limpo
-                .replace(
-                    /^https:\/\/funko\.com\/dw\/image\/v2\/[^/]+\/on\/demandware\.static\/-\/Sites-funko-master-catalog\/default\/[^/]+\//i,
-                    'https://funko.com/on/demandware.static/-/Sites-funko-master-catalog/default/'
-                )
-                .replace(/^https:\/\/funko\.com\/dw\/image\/v2\/[^/]+\//i, 'https://funko.com/')
-                .split('?')[0];
-        }
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyCDbqy7cBEBkIkhiD4dzbhVKq4leduVEYE",
+    authDomain: "miguel-inventory.firebaseapp.com",
+    projectId: "miguel-inventory",
+    storageBucket: "miguel-inventory.firebasestorage.app",
+    messagingSenderId: "277968569414",
+    appId: "1:277968569414:web:04884bc1932c2c7dbb6b647"
+};
 
-        function ehMarcaMiniGTAtual() {
-            const marcaForm = normalizarMarca(document.getElementById('Marca').value);
-            const marcaFiltro = normalizarMarca(document.getElementById('select-categoria-pesquisa').value);
-            return marcaForm === 'minigt' || marcaFiltro === 'minigt';
-        }
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
 
-        function obterUrlsCampoImagem() {
-            return document.getElementById('Imagem').value
-                .split(',')
-                .map(s => s.trim())
-                .filter(s => s.startsWith('http'));
-        }
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 
-        function definirCandidatasMiniGT(extras = []) {
-            if (!ehMarcaMiniGTAtual()) {
-                candidatasMiniGTAtuais = [];
-                renderizarSeletorMiniGT();
-                return;
-            }
-            const atuais = obterUrlsCampoImagem();
-            const unidas = [...new Set([
-                ...atuais,
-                ...extras.filter(u => typeof u === 'string' && u.trim().startsWith('http')).map(u => u.trim())
-            ])];
-            candidatasMiniGTAtuais = unidas.slice(0, 8);
-            renderizarSeletorMiniGT();
-        }
+const authorizedEmails = [
+    "ulisses.dos.santos@gmail.com",
+    "anaiabrantes@gmail.com",
+    "miguelabrantesdossantos@gmail.com"
+];
 
-        window.alternarImagemMiniGT = function(url) {
-            if (!ehMarcaMiniGTAtual()) return;
-            const selecionadas = obterUrlsCampoImagem();
-            const idx = selecionadas.indexOf(url);
+const ADMIN_EMAIL = "ulisses.dos.santos@gmail.com";
+let todosPendentes = [];
 
-            if (idx !== -1) {
-                selecionadas.splice(idx, 1);
-            } else if (selecionadas.length >= 2) {
-                selecionadas[1] = url;
-            } else {
-                selecionadas.push(url);
-            }
+// Itens visíveis no ecrã (Encomendados primeiro, depois Wishlist), usados pelo pop-up
+let itensVisiveis = [];
+let currentItemIndex = 0;
+let currentCardImages = [];
+let currentCardImageIndex = 0;
 
-            document.getElementById('Imagem').value = selecionadas.join(', ');
-            atualizarPreviewImagem();
-            renderizarSeletorMiniGT();
-        };
+function logout() {
+    auth.signOut().then(() => { window.location.href = "index.html"; });
+}
 
-        window.inverterOrdemImagensMiniGT = function() {
-            if (!ehMarcaMiniGTAtual()) return;
-            const selecionadas = obterUrlsCampoImagem();
-            if (selecionadas.length < 2) return;
-            document.getElementById('Imagem').value = [selecionadas[1], selecionadas[0]].join(', ');
-            atualizarPreviewImagem();
-            renderizarSeletorMiniGT();
-        };
+function toggleMenu() {
+    const menu = document.getElementById('dropdown-menu');
+    menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+}
 
-        window.limparSelecaoImagensMiniGT = function() {
-            document.getElementById('Imagem').value = '';
-            atualizarPreviewImagem();
-            renderizarSeletorMiniGT();
-        };
+document.addEventListener('click', function(event) {
+    const container = document.getElementById('menu-container');
+    if (container && !container.contains(event.target)) {
+        document.getElementById('dropdown-menu').style.display = 'none';
+    }
+});
 
-        function renderizarSeletorMiniGT() {
-            const container = document.getElementById('seletor-imagens-minigt-container');
-            const grid = document.getElementById('seletor-imagens-minigt-grid');
-            if (!container || !grid) return;
+function formatCurrency(v) {
+    return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(v || 0);
+}
+function formatDate(t) {
+    return (t && t.toDate) ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(t.toDate()) : 'Desconhecida';
+}
+function translateOrigem(v) { return v === false ? 'Oferecido' : 'Adquirido'; }
+function translateLoja(v) { return v ? v : 'Desconhecida'; }
+function normalizarMarca(v) { return (v || '').toLowerCase().replace(/\s+/g, ''); }
 
-            if (!ehMarcaMiniGTAtual() || candidatasMiniGTAtuais.length <= 1) {
-                container.style.display = 'none';
-                grid.innerHTML = '';
-                return;
-            }
+function obterImagens(item) {
+    if (Array.isArray(item.Imagem)) {
+        return item.Imagem.filter(u => typeof u === 'string' && u.trim().startsWith('http')).map(u => u.trim());
+    }
+    if (typeof item.Imagem === 'string') {
+        return item.Imagem.split(',').map(s => s.trim()).filter(s => s.startsWith('http'));
+    }
+    return [];
+}
 
-            const selecionadas = obterUrlsCampoImagem();
-            grid.innerHTML = candidatasMiniGTAtuais.map((url) => {
-                const pos = selecionadas.indexOf(url);
-                const badge = pos === 0
-                    ? '<span class="badge bg-primary position-absolute top-0 start-0 m-1">1º</span>'
-                    : pos === 1
-                        ? '<span class="badge bg-success position-absolute top-0 start-0 m-1">2º</span>'
-                        : '';
-                const borderClass = pos === 0 ? 'border-primary border-2' : pos === 1 ? 'border-success border-2' : 'border-light';
+auth.onAuthStateChanged((user) => {
+    if (user) {
+        const userEmail = (user.email || "").toLowerCase().trim();
+        if (authorizedEmails.includes(userEmail)) {
+            document.getElementById('user-area').style.display = 'flex';
+            document.getElementById('menu-container').style.display = 'block';
 
-                return `
-                    <button type="button" class="position-relative p-1 bg-white border rounded ${borderClass}" style="width: 88px; height: 88px;" onclick="alternarImagemMiniGT('${url.replace(/'/g, "\\'")}')">
-                        ${badge}
-                        <img src="${url}" alt="Candidata Mini GT" style="width: 100%; height: 100%; object-fit: contain;">
-                    </button>
-                `;
-            }).join('');
-            container.style.display = 'block';
-        }
+            const nomeCompleto = user.displayName || user.email.split('@')[0];
+            document.getElementById('user-first-name').innerText = nomeCompleto.split(' ')[0];
 
-        function obterToyNumber(item) {
-            const toy = String(item.ToyNumber || '').trim();
-            if (toy) return toy;
-            const legado = String(item.NumeroNaColecao || '').trim();
-            return legado && !legado.includes('/') ? legado : '';
-        }
-
-        function obterNumeroColecao(item) {
-            const numCol = String(item.NumeroNaColecao || '').trim();
-            if (!numCol) return '';
-            if (String(item.ToyNumber || '').trim()) return numCol;
-            return numCol.includes('/') ? numCol : '';
-        }
-
-        function extrairNumeroColecaoHotWheels(item) {
-            const candidatos = [
-                item.colNumber,
-                item.col,
-                item.colNum,
-                item.collectionNumber,
-                item.mainlineNumber,
-                item.collection
-            ];
-            for (const val of candidatos) {
-                const limpo = String(val || '').trim();
-                if (limpo) return limpo;
-            }
-            const textoExtra = [item.description, item.rawRow, item.notes]
-                .map(v => String(v || ''))
-                .join(' ');
-            const matchCol = textoExtra.match(/\b(\d{1,3}\s*\/\s*\d{2,3})\b/);
-            return matchCol ? matchCol[1].replace(/\s+/g, '') : '';
-        }
-
-        function definirMarcaNoSelect(valor) {
-            const select = document.getElementById('Marca');
-            if (!valor) {
-                select.value = '';
-                return;
-            }
-            const alvo = normalizarMarca(valor);
-            for (const opt of select.options) {
-                if (opt.value && normalizarMarca(opt.value) === alvo) {
-                    select.value = opt.value;
-                    return;
-                }
-            }
-            select.value = 'Outros';
-        }
-
-        function definirEstadoPesquisa(texto, confirmacao = null, variante = 'secondary', autoLimparMs = 0) {
-            const statusEl = document.getElementById('status-pesquisa-texto');
-            const confAddEl = document.getElementById('confirmacao-adicionar');
-            const confDelEl = document.getElementById('confirmacao-eliminar');
-
-            if (statusTimeoutId) {
-                clearTimeout(statusTimeoutId);
-                statusTimeoutId = null;
+            if (userEmail === ADMIN_EMAIL) {
+                document.getElementById('admin-stats-btn').style.display = 'block';
             }
 
-            const mostrarAdd = confirmacao === 'adicionar';
-            const mostrarDel = confirmacao === 'eliminar';
-            const mostrarTexto = Boolean(texto) && !mostrarAdd && !mostrarDel;
-
-            if (statusEl) {
-                statusEl.textContent = texto || '';
-                statusEl.classList.remove('text-secondary', 'text-success', 'text-danger');
-                statusEl.classList.add(`text-${variante}`);
-                statusEl.style.display = mostrarTexto ? 'inline' : 'none';
-            }
-
-            if (confAddEl) {
-                if (mostrarAdd) {
-                    confAddEl.style.removeProperty('display');
-                    confAddEl.style.display = 'flex';
-                } else {
-                    confAddEl.style.setProperty('display', 'none', 'important');
-                }
-            }
-
-            if (confDelEl) {
-                if (mostrarDel) {
-                    confDelEl.style.removeProperty('display');
-                    confDelEl.style.display = 'flex';
-                } else {
-                    confDelEl.style.setProperty('display', 'none', 'important');
-                }
-            }
-
-            if (mostrarTexto && autoLimparMs > 0) {
-                const textoEsperado = texto;
-                statusTimeoutId = setTimeout(() => {
-                    if (statusEl && statusEl.textContent === textoEsperado) {
-                        statusEl.textContent = '';
-                        statusEl.style.display = 'none';
-                    }
-                }, autoLimparMs);
-            }
+            carregarDados();
+        } else {
+            alert("Acesso Negado!");
+            window.location.href = "index.html";
         }
+    } else {
+        setTimeout(() => {
+            if (!auth.currentUser) window.location.href = "index.html";
+        }, 1000);
+    }
+});
 
-        function encontrarItemExistente(termoRaw, marcaFiltro) {
-            const termo = String(termoRaw || '').trim().toLowerCase();
-            if (!termo || !marcaFiltro) return null;
-
-            const termoSemSucessoLego = termo.replace(/-1$/, '');
-            const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
-
-            const candidatos = todosOsItens.filter(item => {
-                const marcaItem = normalizarMarca(item.Marca);
-                if (marcaFiltro === 'Outros') return !principaisNorm.includes(marcaItem);
-                return marcaItem === normalizarMarca(marcaFiltro);
-            });
-
-            const exatoNumero = candidatos.find(item => {
-                const toy = obterToyNumber(item).toLowerCase();
-                const numCol = obterNumeroColecao(item).toLowerCase();
-                return toy === termo || toy === termoSemSucessoLego || numCol === termo;
-            });
-            if (exatoNumero) return exatoNumero;
-
-            const exatoNome = candidatos.find(item =>
-                String(item.NomeNaColecao || '').trim().toLowerCase() === termo
-            );
-            if (exatoNome) return exatoNome;
-
-            const parciais = candidatos.filter(item => {
-                const nome = String(item.NomeNaColecao || '').toLowerCase();
-                const toy = obterToyNumber(item).toLowerCase();
-                const numCol = obterNumeroColecao(item).toLowerCase();
-                return nome.includes(termo) || toy.includes(termo) || numCol.includes(termo);
-            });
-            return parciais.length === 1 ? parciais[0] : null;
-        }
-
-        window.atualizarLinkSerie = function(urlForcado) {
-            const inputColecao = document.getElementById('Colecao');
-            const inputLinkSerie = document.getElementById('LinkSerie');
-            const container = document.getElementById('colecao-link-container');
-            const linkEl = document.getElementById('colecao-link');
-            if (!inputColecao || !container || !linkEl) return;
-
-            const nomeSerie = inputColecao.value.trim();
-            let urlSerie = (urlForcado !== undefined)
-                ? String(urlForcado || '').trim()
-                : String((inputLinkSerie && inputLinkSerie.value) || linkEl.dataset.url || '').trim();
-
-            if (inputLinkSerie) inputLinkSerie.value = urlSerie;
-            linkEl.dataset.url = urlSerie;
-
-            if (urlSerie && nomeSerie) {
-                linkEl.href = urlSerie;
-                linkEl.textContent = `🔗 Abrir série na Wiki: ${nomeSerie}`;
-                container.style.display = 'block';
-            } else {
-                linkEl.href = '#';
-                linkEl.textContent = '';
-                container.style.display = 'none';
-            }
-        }
-
-        window.toggleMenu = function() {
-            const menu = document.getElementById('nav-menu');
-            menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
-        }
-
-        document.addEventListener('click', function(event) {
-            const container = document.getElementById('menu-container');
-            if (container && !container.contains(event.target)) {
-                document.getElementById('nav-menu').style.display = 'none';
+function carregarDados() {
+    db.collection("inventario").get().then((snap) => {
+        todosPendentes = [];
+        snap.forEach(doc => {
+            const data = doc.data();
+            const estado = (data.Estado || '').toLowerCase().trim();
+            if (estado === 'encomendado' || estado === 'wishlist') {
+                todosPendentes.push({ id: doc.id, ...data });
             }
         });
 
-        window.loginGoogle = async function() {
-            try {
-                await signInWithPopup(auth, provider);
-            } catch (error) {
-                console.error("Erro no login:", error);
-                alert("Erro ao autenticar: " + error.message);
-            }
-        }
+        todosPendentes.sort((a, b) => (a.Marca || '').localeCompare(b.Marca || '') || (a.NumeroNaColecao - b.NumeroNaColecao));
+        aplicarFiltros();
+    }).catch(err => {
+        console.error("Erro ao carregar dados:", err);
+        document.getElementById('lista-encomendados').innerHTML = '<div class="empty-state">Erro ao carregar encomendas.</div>';
+        document.getElementById('lista-wishlist').innerHTML = '<div class="empty-state">Erro ao carregar wishlist.</div>';
+    });
+}
+
+function aplicarFiltros() {
+    const texto = document.getElementById('filtro-texto').value.toLowerCase().trim();
+    const marca = normalizarMarca(document.getElementById('filtro-marca').value);
+
+    const filtrados = todosPendentes.filter(item => {
+        const nome = (item.NomeNaColecao || '').toLowerCase();
+        const colecao = (item.Colecao || '').toLowerCase();
+        const loja = (item.Loja || '').toLowerCase();
+        const num = String(item.NumeroNaColecao || '').toLowerCase();
+
+        const matchTexto = !texto || nome.includes(texto) || colecao.includes(texto) || loja.includes(texto) || num.includes(texto);
+        const matchMarca = !marca || normalizarMarca(item.Marca) === marca;
+
+        return matchTexto && matchMarca;
+    });
+
+    const encomendados = filtrados.filter(i => (i.Estado || '').toLowerCase().trim() === 'encomendado');
+    const wishlist = filtrados.filter(i => (i.Estado || '').toLowerCase().trim() === 'wishlist');
+
+    // Ordem usada pelo pop-up: Encomendados e depois Wishlist (a mesma do ecrã)
+    itensVisiveis = [...encomendados, ...wishlist];
+
+    renderizarBloco(encomendados, 'lista-encomendados', 'meta-encomendados', true, 0);
+    renderizarBloco(wishlist, 'lista-wishlist', 'meta-wishlist', false, encomendados.length);
+}
+
+function renderizarBloco(lista, containerId, metaId, mostrarLoja, offset) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    let totalValor = 0;
+    lista.forEach(item => {
+        const val = parseFloat(item.Preco || item.Preço || item.ValorMercado || 0);
+        totalValor += val;
+    });
+
+    document.getElementById(metaId).innerText = `${lista.length} ${lista.length === 1 ? 'item' : 'itens'} • ${formatCurrency(totalValor)}`;
+
+    if (lista.length === 0) {
+        container.innerHTML = `<div class="empty-state">${mostrarLoja ? 'Nenhum artigo encomendado neste filtro.' : 'Nenhum artigo na wishlist neste filtro.'}</div>`;
+        return;
+    }
+
+    lista.forEach((item, i) => {
+        const imagens = obterImagens(item);
+        const imgUrl = imagens[0] || 'https://placehold.co/80x80?text=📦';
+
+        const numTexto = item.NumeroNaColecao ? `#${item.NumeroNaColecao} - ` : '';
+        const lojaTexto = (item.Loja || '').trim() || 'Loja n/d';
+        const precoVal = parseFloat(item.Preco || item.Preço || item.ValorMercado || 0);
+        const indiceGlobal = offset + i;
+
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        card.innerHTML = `
+            <img src="${imgUrl}" class="item-thumb" alt="" onerror="this.src='https://placehold.co/80x80?text=📦'">
+            <div class="item-info">
+                <div class="item-top-tags">
+                    <span class="tag-marca">${item.Marca || 'Item'}</span>
+                    ${mostrarLoja ? `<span class="tag-loja">🏪 ${lojaTexto}</span>` : ''}
+                </div>
+                <div class="item-title">${numTexto}<a class="item-name-link" href="javascript:void(0)" onclick="openCardModal(${indiceGlobal})">${item.NomeNaColecao || 'Sem Nome'}</a></div>
+                <div class="item-sub">${item.Colecao || ''}</div>
+                <div class="item-bottom">
+                    <span class="item-price">${precoVal > 0 ? formatCurrency(precoVal) : ''}</span>
+                    <a href="formulario.html?id=${encodeURIComponent(item.id)}" class="btn-edit-mini" onclick="sessionStorage.setItem('editarItemId', '${item.id}')">Gerir</a>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// --- POP-UP DE DETALHES ---
+function openCardModal(index) {
+    currentItemIndex = index;
+    displayCardData();
+    document.getElementById('card-modal').style.display = 'flex';
+}
+
+function displayCardData() {
+    const item = itensVisiveis[currentItemIndex];
+    if (!item) return;
+
+    const preco = item.Preco || item.Preço || item.preço || item.ValorMercado || 0;
+
+    document.getElementById('card-marca').innerText = item.Marca || 'Geral';
+    document.getElementById('card-nome').innerText = item.NomeNaColecao || item.Nome || item.nome || 'Sem Nome';
+    document.getElementById('card-colecao').innerText = item.Colecao || 'N/A';
+    document.getElementById('card-numero').innerText = item.NumeroNaColecao || item.Numero || 'N/A';
+    document.getElementById('card-descricao').innerText = item.Descricao || 'Sem descrição disponível.';
+    document.getElementById('card-origem').innerText = translateOrigem(item.Origem);
+    document.getElementById('card-loja').innerText = translateLoja(item.Loja || item.loja);
+    document.getElementById('card-preco').innerText = formatCurrency(parseFloat(preco));
+    document.getElementById('card-data').innerText = formatDate(item.DatadeCompra);
+    document.getElementById('card-estado').innerText = item.Estado || 'N/A';
+
+    const imagens = obterImagens(item);
+    currentCardImages = imagens.length > 0 ? imagens : ['https://placehold.co/300x300?text=Sem+Imagem'];
+    currentCardImageIndex = 0;
+    updateCardImageDisplay();
+
+    document.getElementById('item-counter').innerText = `${currentItemIndex + 1} de ${itensVisiveis.length}`;
+    document.getElementById('prev-item-btn').disabled = (currentItemIndex === 0);
+    document.getElementById('next-item-btn').disabled = (currentItemIndex === itensVisiveis.length - 1);
+}
+
+function updateCardImageDisplay() {
+    document.getElementById('card-img-display').src = currentCardImages[currentCardImageIndex];
+    const showArrows = currentCardImages.length > 1;
+    document.getElementById('img-prev-btn').style.display = showArrows ? 'flex' : 'none';
+    document.getElementById('img-next-btn').style.display = showArrows ? 'flex' : 'none';
+}
+
+function changeCardImage(direction) {
+    currentCardImageIndex += direction;
+    if (currentCardImageIndex >= currentCardImages.length) currentCardImageIndex = 0;
+    if (currentCardImageIndex < 0) currentCardImageIndex = currentCardImages.length - 1;
+    updateCardImageDisplay();
+}
+
+function navigateItem(direction) {
+    const newIndex = currentItemIndex + direction;
+    if (newIndex >= 0 && newIndex < itensVisiveis.length) {
+        currentItemIndex = newIndex;
+        displayCardData();
+    }
+}
+
+function closeCardModal() {
+    document.getElementById('card-modal').style.display = 'none';
+}
+
+window.onclick = (e) => {
+    if (e.target.className === 'modal') closeCardModal();
+};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCardModal();
+});
+</script>
 
-        window.logoutGoogle = async function() {
-            await signOut(auth);
-        }
-
-        onAuthStateChanged(auth, (user) => {
-            const btnLogin = document.getElementById('btn-login');
-            const userInfo = document.getElementById('user-info');
-            const userName = document.getElementById('user-name');
-            const menuContainer = document.getElementById('menu-container');
-            const adminStatsBtn = document.getElementById('admin-stats-btn');
-            const avisoAuth = document.getElementById('estado-auth-aviso');
-
-            if (user) {
-                btnLogin.style.display = 'none';
-                userInfo.style.display = 'block';
-                avisoAuth.style.display = 'none';
-                const nomeCompleto = user.displayName || user.email;
-                userName.textContent = nomeCompleto.split(' ')[0];
-
-                menuContainer.style.display = 'block';
-                const emailUser = (user.email || '').toLowerCase().trim();
-                adminStatsBtn.style.display = ADMIN_EMAILS.includes(emailUser) ? 'block' : 'none';
-
-                carregarListaItens();
-            } else {
-                btnLogin.style.display = 'block';
-                userInfo.style.display = 'none';
-                avisoAuth.style.display = 'block';
-                menuContainer.style.display = 'none';
-                document.getElementById('nav-menu').style.display = 'none';
-                definirEstadoPesquisa('', null);
-            }
-        });
-
-        window.mudarSecao = function(marca) {
-            secaoAtual = marca || '';
-            const selectCat = document.getElementById('select-categoria-pesquisa');
-            if (selectCat && selectCat.value !== secaoAtual) {
-                selectCat.value = secaoAtual;
-            }
-
-            if (!document.getElementById('item-id').value) {
-                definirMarcaNoSelect(secaoAtual);
-                verificarCamposPorMarca();
-            }
-            if (secaoAtual) {
-                definirEstadoPesquisa('', null);
-            }
-        }
-
-        document.getElementById('select-categoria-pesquisa').addEventListener('change', (e) => {
-            mudarSecao(e.target.value);
-        });
-
-        window.verificarCamposPorMarca = function() {
-            const marca = document.getElementById('Marca').value;
-            const labelToyNumber = document.getElementById('label-toy-number');
-            const labelNumColecao = document.getElementById('label-num-colecao');
-            const labelColecao = document.getElementById('label-colecao');
-
-            if (marca === 'Lego') {
-                labelToyNumber.textContent = 'Nº Set LEGO';
-                labelNumColecao.textContent = 'Nº na Coleção';
-                labelColecao.textContent = 'Tema LEGO (ex: Speed Champions)';
-                if (!document.getElementById('Tipo').value) document.getElementById('Tipo').value = 'Set';
-            } else if (marca === 'Funko Pop') {
-                labelToyNumber.textContent = 'Item Number Funko';
-                labelNumColecao.textContent = 'Box Number';
-                labelColecao.textContent = 'Franquia / Coleção (ex: Star Wars, Formula 1)';
-                if (!document.getElementById('Tipo').value || document.getElementById('Tipo').value === 'Set' || document.getElementById('Tipo').value === 'Carro 1/64') {
-                    document.getElementById('Tipo').value = 'Figura';
-                }
-            } else if (marca === 'Mini GT') {
-                labelToyNumber.textContent = 'Nº Mini GT';
-                labelNumColecao.textContent = 'Nº na Coleção';
-                labelColecao.textContent = 'Fabricante / Série (ex: Porsche, Lamborghini)';
-                if (!document.getElementById('Tipo').value || document.getElementById('Tipo').value === 'Set' || document.getElementById('Tipo').value === 'Figura') {
-                    document.getElementById('Tipo').value = 'Carro 1/64';
-                }
-            } else if (marca === 'Hot Wheels') {
-                labelToyNumber.textContent = 'Toy Number';
-                labelNumColecao.textContent = 'Nº na Coleção';
-                labelColecao.textContent = 'Série / Coleção (ex: Pantone, Car Culture, Mainline)';
-                if (!document.getElementById('Tipo').value || document.getElementById('Tipo').value === 'Set' || document.getElementById('Tipo').value === 'Figura') {
-                    document.getElementById('Tipo').value = 'Carro 1/64';
-                }
-            } else {
-                labelToyNumber.textContent = 'Toy Number';
-                labelNumColecao.textContent = 'Nº na Coleção';
-                labelColecao.textContent = 'Série / Coleção (ex: Pantone, Star Wars)';
-            }
-
-            if (normalizarMarca(marca) !== 'minigt') {
-                definirCandidatasMiniGT([]);
-            }
-        }
-
-        async function autoPreencherLego(rawNum) {
-            const setNum = rawNum.includes('-') ? rawNum : `${rawNum}-1`;
-            const resSet = await fetch(`https://rebrickable.com/api/v3/lego/sets/${setNum}/`, {
-                headers: { "Authorization": `key ${REBRICKABLE_API_KEY}` }
-            });
-            if (!resSet.ok) throw new Error('Set não encontrado no Rebrickable.');
-            const set = await resSet.json();
-
-            const resTheme = await fetch(`https://rebrickable.com/api/v3/lego/themes/${set.theme_id}/`, {
-                headers: { "Authorization": `key ${REBRICKABLE_API_KEY}` }
-            });
-            const theme = resTheme.ok ? await resTheme.json() : { name: 'LEGO' };
-
-            const numSetStr = String(rawNum.split('-')[0]).trim();
-
-            document.getElementById('Marca').value = 'Lego';
-            verificarCamposPorMarca();
-            document.getElementById('NomeNaColecao').value = set.name;
-            document.getElementById('Colecao').value = theme.name;
-            atualizarLinkSerie('');
-            document.getElementById('Tipo').value = 'Set';
-            document.getElementById('Ano').value = set.year || '';
-            document.getElementById('ToyNumber').value = numSetStr;
-            document.getElementById('Descricao').value = `${theme.name} (${set.year}) - ${set.num_parts} peças`;
-            document.getElementById('Imagem').value = set.set_img_url || '';
-            atualizarPreviewImagem();
-        }
-
-        async function autoPreencherProxy(marca, termo) {
-            const payload = marca === 'Funko Pop'
-                ? { search: termo, searchBy: 'itemNumber', store: 'PT', marca: 'funko' }
-                : marca === 'Mini GT'
-                    ? { search: termo, marca: 'minigt' }
-                    : { search: termo, marca: 'hotwheels' };
-
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 20000);
-
-            let data;
-            try {
-                const response = await fetch(APPS_SCRIPT_PROXY_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
-                });
-
-                const rawText = await response.text();
-                try {
-                    data = JSON.parse(rawText);
-                } catch {
-                    throw new Error(`Proxy devolveu resposta não-JSON (HTTP ${response.status})`);
-                }
-            } catch (err) {
-                if (err.name === 'AbortError') {
-                    throw new Error('Tempo limite excedido ao contactar o proxy.');
-                }
-                throw err;
-            } finally {
-                clearTimeout(timer);
-            }
-
-            if (data && data.error) throw new Error(data.error);
-            if (!Array.isArray(data) || data.length === 0) {
-                throw new Error(`O item "${termo}" não foi encontrado em ${marca}.`);
-            }
-
-            const item = marca === 'Funko Pop'
-                ? (data.find(d => String(d.itemNumber || d.sku || d.id || '').trim().toLowerCase() === String(termo).trim().toLowerCase()) || data[0])
-                : data[0];
-
-            document.getElementById('Marca').value = marca;
-            verificarCamposPorMarca();
-            document.getElementById('NomeNaColecao').value = item.name || item.title || '';
-            document.getElementById('Colecao').value = item.license || marca;
-            atualizarLinkSerie(item.seriesUrl || '');
-
-            if (marca === 'Funko Pop') {
-                document.getElementById('Tipo').value = 'Figura';
-                document.getElementById('ToyNumber').value = String(item.itemNumber || item.sku || item.id || termo).trim();
-                document.getElementById('NumeroNaColecao').value = String(item.boxNumber || item.number || '').trim();
-                const precoLimpo = parseFloat(String(item.originalPrice || '').replace(/[^0-9.,]/g, '').replace(',', '.'));
-                document.getElementById('ValorMercado').value = !isNaN(precoLimpo) ? precoLimpo : 0;
-
-                const listaImgs = Array.isArray(item.images) && item.images.length > 0
-                    ? item.images
-                    : (item.mainImage ? [item.mainImage] : []);
-                const imgsLimpas = [...new Set(listaImgs.map(normalizarUrlImagemFunko).filter(Boolean))].slice(0, 2);
-                document.getElementById('Imagem').value = imgsLimpas.join(', ');
-                definirCandidatasMiniGT([]);
-            } else if (marca === 'Mini GT') {
-                document.getElementById('Tipo').value = 'Carro 1/64';
-                document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
-                const listaIniciais = Array.isArray(item.images) && item.images.length > 0
-                    ? item.images
-                    : (item.mainImage ? [item.mainImage] : []);
-                document.getElementById('Imagem').value = [...new Set(listaIniciais.filter(Boolean))].slice(0, 2).join(', ');
-                definirCandidatasMiniGT(Array.isArray(item.allImages) ? item.allImages : (item.images || []));
-            } else {
-                document.getElementById('Tipo').value = 'Carro 1/64';
-                if (item.year) document.getElementById('Ano').value = item.year;
-                const elNumSerie = document.getElementById('NumeroSerie');
-                if (elNumSerie) elNumSerie.value = item.seriesNumber || '';
-                document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
-                document.getElementById('NumeroNaColecao').value = extrairNumeroColecaoHotWheels(item);
-                document.getElementById('Imagem').value = item.mainImage || '';
-                definirCandidatasMiniGT([]);
-            }
-
-            document.getElementById('Descricao').value = item.description || '';
-            atualizarPreviewImagem();
-        }
-
-        window.iniciarNovoItemComAutoPreenchimento = async function(termoRaw, marcaForcada) {
-            const termo = String(termoRaw || '').trim();
-            const marcaAlvo = marcaForcada || document.getElementById('select-categoria-pesquisa').value;
-
-            if (!marcaAlvo) {
-                definirEstadoPesquisa('Seleciona uma marca antes de pesquisar.', null, 'danger', 4000);
-                document.getElementById('select-categoria-pesquisa').focus();
-                return;
-            }
-
-            limparFormulario();
-            secaoAtual = marcaAlvo;
-
-            definirMarcaNoSelect(marcaAlvo);
-            verificarCamposPorMarca();
-            document.getElementById('ToyNumber').value = (marcaAlvo === 'Lego') ? termo.replace(/-1$/, '') : termo;
-
-            if (!termo) return;
-
-            definirEstadoPesquisa(`A preencher "${termo}" (${marcaAlvo})...`, null, 'secondary');
-
-            try {
-                if (marcaAlvo === 'Lego') {
-                    await autoPreencherLego(termo);
-                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', null, 'success', 4000);
-                } else if (marcaAlvo === 'Funko Pop' || marcaAlvo === 'Mini GT' || marcaAlvo === 'Hot Wheels') {
-                    await autoPreencherProxy(marcaAlvo, termo);
-                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, null, 'success', 4000);
-                } else {
-                    definirEstadoPesquisa(`O item "${termo}" não foi encontrado em ${marcaAlvo}.`, null, 'danger', 5000);
-                }
-            } catch (erro) {
-                console.error(erro);
-                definirEstadoPesquisa(`O item "${termo}" não foi encontrado em ${marcaAlvo}.`, null, 'danger', 5000);
-            }
-        };
-
-        function executarPesquisaInteligente() {
-            const termo = document.getElementById('input-pesquisa').value.trim();
-            const marcaSelecionada = document.getElementById('select-categoria-pesquisa').value;
-            idPendenteEliminacao = '';
-
-            if (!marcaSelecionada) {
-                termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('Seleciona uma marca antes de pesquisar.', null, 'danger', 4000);
-                document.getElementById('select-categoria-pesquisa').focus();
-                return;
-            }
-
-            secaoAtual = marcaSelecionada;
-
-            if (!termo) {
-                termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('', null);
-                return;
-            }
-
-            const existente = encontrarItemExistente(termo, marcaSelecionada);
-
-            if (existente) {
-                termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('Encontrado na coleção', null, 'success');
-                preencherFormulario(existente, { scroll: false });
-            } else {
-                termoPendenteConfirmacao = termo;
-                limparFormulario();
-                definirEstadoPesquisa('', 'adicionar');
-            }
-        }
-
-        document.getElementById('btn-confirmar-sim').addEventListener('click', () => {
-            const termo = termoPendenteConfirmacao || document.getElementById('input-pesquisa').value.trim();
-            termoPendenteConfirmacao = '';
-            iniciarNovoItemComAutoPreenchimento(termo);
-        });
-
-        document.getElementById('btn-confirmar-nao').addEventListener('click', () => {
-            termoPendenteConfirmacao = '';
-            document.getElementById('input-pesquisa').value = '';
-            definirEstadoPesquisa('', null);
-            limparFormulario();
-            document.getElementById('input-pesquisa').focus();
-        });
-
-        document.getElementById('btn-eliminar-sim').addEventListener('click', async () => {
-            const id = idPendenteEliminacao || document.getElementById('item-id').value;
-            idPendenteEliminacao = '';
-            if (!id) return;
-
-            try {
-                await deleteDoc(doc(db, "inventario", id));
-                limparFormulario();
-                document.getElementById('input-pesquisa').value = '';
-                termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('Item eliminado com sucesso', null, 'success', 4000);
-                await carregarListaItens({ preservarStatus: true });
-            } catch (error) {
-                console.error("Erro ao apagar:", error);
-                definirEstadoPesquisa('Erro ao apagar o item', null, 'danger', 5000);
-            }
-        });
-
-        document.getElementById('btn-eliminar-nao').addEventListener('click', () => {
-            idPendenteEliminacao = '';
-            definirEstadoPesquisa('Encontrado na coleção', null, 'success');
-        });
-
-        window.atualizarPreviewImagem = function() {
-            const urls = obterUrlsCampoImagem();
-            const container = document.getElementById('preview-container');
-            if (urls.length > 0) {
-                container.innerHTML = urls
-                    .map(u => `<img src="${u}" alt="Pré-visualização" class="img-thumbnail" style="max-height: 120px;">`)
-                    .join('');
-                container.style.display = 'flex';
-            } else {
-                container.innerHTML = '';
-                container.style.display = 'none';
-            }
-        }
-
-        function aplicarEdicaoPendente() {
-            if (!idPendenteEdicao || !Array.isArray(todosOsItens) || todosOsItens.length === 0) return false;
-            const alvo = todosOsItens.find(i => String(i.id) === String(idPendenteEdicao));
-            idPendenteEdicao = '';
-            sessionStorage.removeItem('editarItemId');
-
-            if (!alvo) {
-                definirEstadoPesquisa('Item não encontrado para edição.', null, 'danger', 5000);
-                return false;
-            }
-
-            secaoAtual = alvo.Marca || '';
-            const selectCat = document.getElementById('select-categoria-pesquisa');
-            if (selectCat && alvo.Marca) {
-                const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
-                const marcaNorm = normalizarMarca(alvo.Marca);
-                const valorCat = principaisNorm.includes(marcaNorm)
-                    ? MARCAS_PRINCIPAIS[principaisNorm.indexOf(marcaNorm)]
-                    : 'Outros';
-                selectCat.value = valorCat;
-            }
-
-            preencherFormulario(alvo, { scroll: false });
-            definirEstadoPesquisa('Encontrado na coleção', null, 'success');
-            return true;
-        }
-
-        async function carregarListaItens({ preservarStatus = false } = {}) {
-            if (!preservarStatus) {
-                definirEstadoPesquisa('A carregar inventário...', null, 'secondary');
-            }
-
-            try {
-                const querySnapshot = await getDocs(collection(db, "inventario"));
-                todosOsItens = [];
-                querySnapshot.forEach((docSnap) => {
-                    todosOsItens.push({ id: docSnap.id, ...docSnap.data() });
-                });
-
-                atualizarContadores();
-                const abriuEdicao = aplicarEdicaoPendente();
-                if (!preservarStatus && !abriuEdicao) {
-                    definirEstadoPesquisa('', null);
-                }
-            } catch (error) {
-                console.error("Erro ao carregar inventário:", error);
-                definirEstadoPesquisa('Erro ao carregar inventário', null, 'danger');
-            }
-        }
-
-        function atualizarContadores() {
-            const setTexto = (valor, total) => {
-                const opt = document.querySelector(`#select-categoria-pesquisa option[value="${valor}"]`);
-                if (opt) opt.textContent = `${ROTULOS_CATEGORIA[valor]} (${total})`;
-            };
-
-            MARCAS_PRINCIPAIS.forEach(m => {
-                const count = todosOsItens.filter(i => normalizarMarca(i.Marca) === normalizarMarca(m)).length;
-                setTexto(m, count);
-            });
-
-            const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
-            const countOutros = todosOsItens.filter(i => !principaisNorm.includes(normalizarMarca(i.Marca))).length;
-            setTexto('Outros', countOutros);
-        }
-
-        document.getElementById('btn-pesquisar').addEventListener('click', executarPesquisaInteligente);
-        document.getElementById('input-pesquisa').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                executarPesquisaInteligente();
-            }
-        });
-        document.getElementById('btn-limpar-pesquisa').addEventListener('click', () => {
-            termoPendenteConfirmacao = '';
-            idPendenteEliminacao = '';
-            document.getElementById('input-pesquisa').value = '';
-            definirEstadoPesquisa('', null);
-            limparFormulario();
-        });
-
-        window.limparFormulario = function() {
-            idPendenteEliminacao = '';
-            document.getElementById('item-form').reset();
-            document.getElementById('item-id').value = '';
-            document.getElementById('LinkSerie').value = '';
-            document.getElementById('preview-container').style.display = 'none';
-            definirCandidatasMiniGT([]);
-            atualizarLinkSerie('');
-            document.getElementById('form-titulo').textContent = 'Adicionar Novo Item';
-            document.getElementById('btn-guardar').textContent = 'Guardar Novo Item';
-            document.getElementById('btn-apagar').style.display = 'none';
-
-            const marcaAtual = document.getElementById('select-categoria-pesquisa').value || '';
-            secaoAtual = marcaAtual;
-            definirMarcaNoSelect(marcaAtual);
-            verificarCamposPorMarca();
-        }
-
-        function preencherFormulario(item, opts = { scroll: true }) {
-            idPendenteEliminacao = '';
-            document.getElementById('item-id').value = item.id;
-            document.getElementById('NomeNaColecao').value = item.NomeNaColecao || '';
-            definirMarcaNoSelect(item.Marca || '');
-            document.getElementById('Estado').value = item.Estado || 'Adquirido';
-            document.getElementById('Colecao').value = item.Colecao || '';
-            atualizarLinkSerie(item.LinkSerie || '');
-            document.getElementById('Tipo').value = item.Tipo || '';
-            document.getElementById('Ano').value = item.Ano || '';
-            document.getElementById('NumeroSerie').value = item.NumeroSerie || '';
-            document.getElementById('ToyNumber').value = obterToyNumber(item);
-            document.getElementById('NumeroNaColecao').value = obterNumeroColecao(item);
-            document.getElementById('Preco').value = item.Preco || 0;
-            document.getElementById('ValorMercado').value = item.ValorMercado || 0;
-            document.getElementById('Quantidade').value = item.Quantidade || 1;
-            document.getElementById('Pertence').value = item.Pertence || 'Miguel';
-            document.getElementById('Loja').value = item.Loja || '';
-            document.getElementById('Descricao').value = item.Descricao || '';
-
-            if (Array.isArray(item.Imagem)) {
-                document.getElementById('Imagem').value = item.Imagem.join(', ');
-            } else {
-                document.getElementById('Imagem').value = item.Imagem || '';
-            }
-
-            verificarCamposPorMarca();
-            atualizarPreviewImagem();
-
-            if (normalizarMarca(item.Marca) === 'minigt') {
-                definirCandidatasMiniGT(Array.isArray(item.Imagem) ? item.Imagem : []);
-            } else {
-                definirCandidatasMiniGT([]);
-            }
-
-            document.getElementById('form-titulo').textContent = 'Editar Item: ' + (item.NomeNaColecao || '');
-            document.getElementById('btn-guardar').textContent = 'Atualizar Item';
-            document.getElementById('btn-apagar').style.display = 'block';
-            if (opts && opts.scroll) {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-        }
-
-        document.getElementById('item-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            idPendenteEliminacao = '';
-            const id = document.getElementById('item-id').value;
-
-            const imagensArray = obterUrlsCampoImagem();
-            const toyNumberRaw = document.getElementById('ToyNumber').value.trim();
-            const numColecaoRaw = document.getElementById('NumeroNaColecao').value.trim();
-            const numeroSerieRaw = String(document.getElementById('NumeroSerie').value || '').trim();
-            const linkSerieRaw = String(document.getElementById('LinkSerie').value || '').trim();
-
-            const dadosItem = {
-                NomeNaColecao: document.getElementById('NomeNaColecao').value,
-                Marca: document.getElementById('Marca').value,
-                Estado: document.getElementById('Estado').value,
-                Colecao: document.getElementById('Colecao').value,
-                LinkSerie: linkSerieRaw || null,
-                Tipo: document.getElementById('Tipo').value,
-                Ano: parseInt(document.getElementById('Ano').value) || null,
-                NumeroSerie: numeroSerieRaw || null,
-                ToyNumber: toyNumberRaw || null,
-                NumeroNaColecao: numColecaoRaw || null,
-                Preco: parseFloat(document.getElementById('Preco').value) || 0,
-                ValorMercado: parseFloat(document.getElementById('ValorMercado').value) || 0,
-                Quantidade: parseInt(document.getElementById('Quantidade').value) || 1,
-                Pertence: document.getElementById('Pertence').value,
-                Loja: document.getElementById('Loja').value,
-                Descricao: document.getElementById('Descricao').value,
-                Imagem: imagensArray,
-                UltimaAtualizacaoValor: new Date().toISOString().split('T')[0]
-            };
-
-            try {
-                if (id) {
-                    await setDoc(doc(db, "inventario", id), dadosItem, { merge: true });
-                    definirEstadoPesquisa('Item atualizado com sucesso', null, 'success', 4000);
-                } else {
-                    await addDoc(collection(db, "inventario"), dadosItem);
-                    limparFormulario();
-                    document.getElementById('input-pesquisa').value = '';
-                    termoPendenteConfirmacao = '';
-                    definirEstadoPesquisa('Adicionado com sucesso ao inventário', null, 'success', 4000);
-                }
-                await carregarListaItens({ preservarStatus: true });
-            } catch (error) {
-                console.error("Erro ao guardar:", error);
-                definirEstadoPesquisa('Erro ao guardar o item', null, 'danger', 5000);
-            }
-        });
-
-        window.apagarItem = function() {
-            const id = document.getElementById('item-id').value;
-            if (!id) return;
-
-            termoPendenteConfirmacao = '';
-            idPendenteEliminacao = id;
-            definirEstadoPesquisa('', 'eliminar');
-        }
-
-        verificarCamposPorMarca();
-    </script>
 </body>
 </html>
