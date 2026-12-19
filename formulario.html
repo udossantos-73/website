@@ -222,9 +222,14 @@
     </header>
 
     <div class="container-fluid px-4 mb-5">
-        <!-- Barra de Pesquisa, Dropdown de Categoria e Ação Rápida Centrada -->
+        <!-- Barra na ordem pedida: Campo Pesquisar -> Dropdown Marca -> Botão Pesquisar -> Botão Adicionar -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-4">
-            <select id="select-categoria-pesquisa" class="form-select" style="max-width: 220px;" aria-label="Escolher categoria">
+            <div class="input-group" style="max-width: 280px;">
+                <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar" aria-label="Pesquisar">
+                <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar pesquisa">✕</button>
+            </div>
+
+            <select id="select-categoria-pesquisa" class="form-select" style="max-width: 215px;" aria-label="Escolher marca">
                 <option value="Todos" selected>Todos (0)</option>
                 <option value="Lego">🧱 Lego (0)</option>
                 <option value="Funko Pop">👾 Funko Pop (0)</option>
@@ -234,17 +239,12 @@
                 <option value="Outros">📦 Outros (0)</option>
             </select>
 
-            <div class="input-group" style="max-width: 390px;">
-                <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar por Número, Coleção ou Nome...">
-                <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
-                <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar pesquisa">✕</button>
-            </div>
-
-            <button class="btn btn-primary-blue" id="btn-novo" onclick="limparFormulario()">+ Novo Item</button>
+            <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
+            <button class="btn btn-primary-blue" type="button" id="btn-novo" onclick="limparFormulario()">+ Adicionar</button>
         </div>
 
         <div class="row g-4">
-            <!-- Coluna da Esquerda: Lista de Itens Filtrada pela Categoria -->
+            <!-- Coluna da Esquerda: Lista de Itens Filtrada pela Marca -->
             <div class="col-md-5 mb-4">
                 <div class="card shadow">
                     <div class="card-header card-header-blue d-flex justify-content-between align-items-center">
@@ -458,7 +458,7 @@
         </div>
     </div>
 
-    <!-- Lógica Firebase, Dropdown Categoria, Auto-Preenchimento e Proxy Apps Script -->
+    <!-- Lógica Firebase, Pesquisa Inteligente e Auto-Preenchimento -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getFirestore, collection, getDocs, doc, setDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -567,6 +567,35 @@
             return null;
         }
 
+        function encontrarItemExistente(termoRaw, marcaFiltro) {
+            const termo = String(termoRaw || '').trim().toLowerCase();
+            if (!termo) return null;
+
+            const termoSemSucessoLego = termo.replace(/-1$/, '');
+            const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
+
+            const candidatos = todosOsItens.filter(item => {
+                const marcaItem = normalizarMarca(item.Marca);
+                if (marcaFiltro === 'Outros') return !principaisNorm.includes(marcaItem);
+                if (marcaFiltro && marcaFiltro !== 'Todos') return marcaItem === normalizarMarca(marcaFiltro);
+                return true;
+            });
+
+            // 1. Correspondência exata por ToyNumber / Nº na coleção
+            const exatoNumero = candidatos.find(item => {
+                const toy = obterToyNumber(item).toLowerCase();
+                const numCol = obterNumeroColecao(item).toLowerCase();
+                return toy === termo || toy === termoSemSucessoLego || numCol === termo;
+            });
+            if (exatoNumero) return exatoNumero;
+
+            // 2. Correspondência exata por nome
+            const exatoNome = candidatos.find(item =>
+                String(item.NomeNaColecao || '').trim().toLowerCase() === termo
+            );
+            return exatoNome || null;
+        }
+
         // --- LINK DA SÉRIE ---
         window.atualizarLinkSerie = function(urlForcado) {
             const inputColecao = document.getElementById('Colecao');
@@ -648,7 +677,7 @@
             }
         });
 
-        // --- GESTÃO DE CATEGORIA (DROPDOWN) ---
+        // --- GESTÃO DE MARCA (DROPDOWN) ---
         window.mudarSecao = function(marca) {
             secaoAtual = marca || 'Todos';
             const selectCat = document.getElementById('select-categoria-pesquisa');
@@ -721,20 +750,18 @@
             }
         }
 
-        // --- NOVO ITEM COM AUTO-PREENCHIMENTO A PARTIR DA PESQUISA ---
-        window.iniciarNovoItemComAutoPreenchimento = function(termoRaw) {
+        // --- DISPARAR AUTO-PREENCHIMENTO EXTERNO PARA NOVO ITEM ---
+        window.iniciarNovoItemComAutoPreenchimento = function(termoRaw, marcaForcada) {
             const termo = String(termoRaw || '').trim();
             limparFormulario();
 
-            const marcaAlvo = (secaoAtual !== 'Todos' && secaoAtual !== 'Outros')
-                ? secaoAtual
-                : (detectarMarcaPorTermo(termo) || 'Lego');
+            const marcaAlvo = marcaForcada
+                || ((secaoAtual !== 'Todos' && secaoAtual !== 'Outros') ? secaoAtual : null)
+                || detectarMarcaPorTermo(termo)
+                || 'Lego';
 
             definirMarcaNoSelect(marcaAlvo);
             verificarCamposPorMarca();
-
-            const formCard = document.getElementById('item-form').closest('.card');
-            if (formCard) formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
             if (!termo) return;
 
@@ -759,6 +786,26 @@
                 document.getElementById('ToyNumber').value = termo;
             }
         };
+
+        // --- AÇÃO DO BOTÃO PESQUISAR (COLEÇÃO -> FORMULÁRIO / AUTO-PREENCHIMENTO) ---
+        function executarPesquisaInteligente() {
+            const termo = document.getElementById('input-pesquisa').value.trim();
+            const filtrados = aplicarFiltros();
+
+            if (!termo) return;
+
+            const existente = encontrarItemExistente(termo, secaoAtual)
+                || (filtrados.length === 1 ? filtrados[0] : null);
+
+            if (existente) {
+                preencherFormulario(existente, { scroll: false });
+                return;
+            }
+
+            if (filtrados.length === 0) {
+                iniciarNovoItemComAutoPreenchimento(termo);
+            }
+        }
 
         // --- AUTO-PREENCHIMENTO LEGO VIA REBRICKABLE ---
         document.getElementById('btn-buscar-lego').addEventListener('click', async () => {
@@ -1193,7 +1240,7 @@
             const termo = document.getElementById('input-pesquisa').value.trim().toLowerCase();
             const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
 
-            let filtrados = todosOsItens.filter(item => {
+            const filtrados = todosOsItens.filter(item => {
                 const marcaItem = normalizarMarca(item.Marca);
 
                 if (secaoAtual === 'Outros') {
@@ -1215,6 +1262,7 @@
             });
 
             renderizarLista(filtrados);
+            return filtrados;
         }
 
         function renderizarLista(itens) {
@@ -1236,7 +1284,7 @@
                     <div class="p-4 text-center">
                         <p class="mb-3 text-muted">Nenhum item encontrado para <strong>"${termoEscapado}"</strong>.</p>
                         <button type="button" class="btn btn-primary-blue btn-sm" onclick='iniciarNovoItemComAutoPreenchimento(${termoJs})'>
-                            + Adicionar Novo Item
+                            + Adicionar e Auto-preencher
                         </button>
                     </div>
                 `;
@@ -1275,17 +1323,17 @@
                 `;
                 a.onclick = (e) => {
                     e.preventDefault();
-                    preencherFormulario(item);
+                    preencherFormulario(item, { scroll: true });
                 };
                 listaDiv.appendChild(a);
             });
         }
 
-        document.getElementById('btn-pesquisar').addEventListener('click', aplicarFiltros);
+        document.getElementById('btn-pesquisar').addEventListener('click', executarPesquisaInteligente);
         document.getElementById('input-pesquisa').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                aplicarFiltros();
+                executarPesquisaInteligente();
             }
         });
         document.getElementById('btn-limpar-pesquisa').addEventListener('click', () => {
@@ -1316,7 +1364,7 @@
             verificarCamposPorMarca();
         }
 
-        function preencherFormulario(item) {
+        function preencherFormulario(item, opts = { scroll: true }) {
             document.getElementById('item-id').value = item.id;
             document.getElementById('NomeNaColecao').value = item.NomeNaColecao || '';
             definirMarcaNoSelect(item.Marca || 'Lego');
@@ -1347,7 +1395,9 @@
             document.getElementById('form-titulo').textContent = 'Editar Item: ' + (item.NomeNaColecao || '');
             document.getElementById('btn-guardar').textContent = 'Atualizar Item';
             document.getElementById('btn-apagar').style.display = 'block';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (opts && opts.scroll) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         }
 
         document.getElementById('item-form').addEventListener('submit', async (e) => {
