@@ -352,9 +352,7 @@
                             <div class="mb-3">
                                 <label for="Imagem" class="form-label">Links das Imagens (URLs separadas por vírgula)</label>
                                 <input type="text" class="form-control" id="Imagem" placeholder="https://..., https://..." oninput="atualizarPreviewImagem()">
-                                <div id="preview-container" class="mt-2" style="display:none;">
-                                    <img id="preview-img" src="" alt="Pré-visualização" class="img-thumbnail" style="max-height: 120px;">
-                                </div>
+                                <div id="preview-container" class="mt-2 d-flex flex-wrap gap-2" style="display:none;"></div>
                             </div>
 
                             <div class="d-flex justify-content-between gap-2 pt-2">
@@ -415,6 +413,14 @@
 
         function normalizarMarca(v) {
             return String(v || '').toLowerCase().replace(/\s+/g, '');
+        }
+
+        function normalizarUrlImagemFunko(url) {
+            const limpo = String(url || '').trim();
+            if (!limpo) return '';
+            return limpo
+                .replace(/^https:\/\/funko\.com\/dw\/image\/v2\/[^/]+\//i, 'https://funko.com/')
+                .split('?')[0];
         }
 
         function obterToyNumber(item) {
@@ -731,14 +737,34 @@
                     ? { search: termo, marca: 'minigt' }
                     : { search: termo, marca: 'hotwheels' };
 
-            const response = await fetch(APPS_SCRIPT_PROXY_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
-            });
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 20000);
 
-            const data = await response.json();
-            if (data.error) throw new Error(data.error);
+            let data;
+            try {
+                const response = await fetch(APPS_SCRIPT_PROXY_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+
+                const rawText = await response.text();
+                try {
+                    data = JSON.parse(rawText);
+                } catch {
+                    throw new Error(`Proxy devolveu resposta não-JSON (HTTP ${response.status})`);
+                }
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    throw new Error('Tempo limite excedido ao contactar o proxy.');
+                }
+                throw err;
+            } finally {
+                clearTimeout(timer);
+            }
+
+            if (data && data.error) throw new Error(data.error);
             if (!Array.isArray(data) || data.length === 0) {
                 throw new Error(`O item "${termo}" não foi encontrado em ${marca}.`);
             }
@@ -759,9 +785,12 @@
                 document.getElementById('NumeroNaColecao').value = String(item.boxNumber || item.number || '').trim();
                 const precoLimpo = parseFloat(String(item.originalPrice || '').replace(/[^0-9.,]/g, '').replace(',', '.'));
                 document.getElementById('ValorMercado').value = !isNaN(precoLimpo) ? precoLimpo : 0;
-                document.getElementById('Imagem').value = Array.isArray(item.images) && item.images.length > 0
-                    ? item.images.join(', ')
-                    : (item.mainImage || '');
+
+                const listaImgs = Array.isArray(item.images) && item.images.length > 0
+                    ? item.images
+                    : (item.mainImage ? [item.mainImage] : []);
+                const imgsLimpas = [...new Set(listaImgs.map(normalizarUrlImagemFunko).filter(Boolean))].slice(0, 2);
+                document.getElementById('Imagem').value = imgsLimpas.join(', ');
             } else if (marca === 'Mini GT') {
                 document.getElementById('Tipo').value = 'Carro 1/64';
                 document.getElementById('ToyNumber').value = String(item.boxNumber || termo).trim();
@@ -891,13 +920,18 @@
         });
 
         window.atualizarPreviewImagem = function() {
-            const urlStr = document.getElementById('Imagem').value.split(',')[0].trim();
+            const urls = document.getElementById('Imagem').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s.startsWith('http'));
             const container = document.getElementById('preview-container');
-            const img = document.getElementById('preview-img');
-            if (urlStr && urlStr.startsWith('http')) {
-                img.src = urlStr;
-                container.style.display = 'block';
+            if (urls.length > 0) {
+                container.innerHTML = urls
+                    .map(u => `<img src="${u}" alt="Pré-visualização" class="img-thumbnail" style="max-height: 120px;">`)
+                    .join('');
+                container.style.display = 'flex';
             } else {
+                container.innerHTML = '';
                 container.style.display = 'none';
             }
         }
