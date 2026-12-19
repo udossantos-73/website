@@ -405,6 +405,7 @@
         let todosOsItens = [];
         let secaoAtual = 'Todos';
         let termoPendenteConfirmacao = '';
+        let statusTimeoutId = null;
 
         function normalizarMarca(v) {
             return String(v || '').toLowerCase().replace(/\s+/g, '');
@@ -464,12 +465,19 @@
             return null;
         }
 
-        function definirEstadoPesquisa(texto, mostrarConfirmacao = false) {
+        function definirEstadoPesquisa(texto, mostrarConfirmacao = false, variante = 'secondary', autoLimparMs = 0) {
             const statusEl = document.getElementById('status-pesquisa-texto');
             const confEl = document.getElementById('confirmacao-adicionar');
 
+            if (statusTimeoutId) {
+                clearTimeout(statusTimeoutId);
+                statusTimeoutId = null;
+            }
+
             if (statusEl) {
                 statusEl.textContent = texto || '';
+                statusEl.classList.remove('text-secondary', 'text-success', 'text-danger');
+                statusEl.classList.add(`text-${variante}`);
                 statusEl.style.display = (texto && !mostrarConfirmacao) ? 'inline' : 'none';
             }
 
@@ -480,6 +488,16 @@
                 } else {
                     confEl.style.setProperty('display', 'none', 'important');
                 }
+            }
+
+            if (texto && !mostrarConfirmacao && autoLimparMs > 0) {
+                const textoEsperado = texto;
+                statusTimeoutId = setTimeout(() => {
+                    if (statusEl && statusEl.textContent === textoEsperado) {
+                        statusEl.textContent = '';
+                        statusEl.style.display = 'none';
+                    }
+                }, autoLimparMs);
             }
         }
 
@@ -755,21 +773,21 @@
 
             if (!termo) return;
 
-            definirEstadoPesquisa(`A preencher "${termo}"...`, false);
+            definirEstadoPesquisa(`A preencher "${termo}"...`, false, 'secondary');
 
             try {
                 if (marcaAlvo === 'Lego') {
                     await autoPreencherLego(termo);
-                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', false);
+                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', false, 'secondary');
                 } else if (marcaAlvo === 'Funko Pop' || marcaAlvo === 'Mini GT' || marcaAlvo === 'Hot Wheels') {
                     await autoPreencherProxy(marcaAlvo, termo);
-                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, false);
+                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, false, 'secondary');
                 } else {
                     definirEstadoPesquisa('', false);
                 }
             } catch (erro) {
                 console.error(erro);
-                definirEstadoPesquisa('Sem auto-preenchimento automático', false);
+                definirEstadoPesquisa('Sem auto-preenchimento automático', false, 'secondary');
             }
         };
 
@@ -786,7 +804,7 @@
 
             if (existente) {
                 termoPendenteConfirmacao = '';
-                definirEstadoPesquisa('Encontrado na coleção', false);
+                definirEstadoPesquisa('Encontrado na coleção', false, 'success');
                 preencherFormulario(existente, { scroll: false });
             } else {
                 termoPendenteConfirmacao = termo;
@@ -822,8 +840,10 @@
         }
 
         // --- FIRESTORE CRUD ---
-        async function carregarListaItens() {
-            definirEstadoPesquisa('A carregar inventário...', false);
+        async function carregarListaItens({ preservarStatus = false } = {}) {
+            if (!preservarStatus) {
+                definirEstadoPesquisa('A carregar inventário...', false, 'secondary');
+            }
 
             try {
                 const querySnapshot = await getDocs(collection(db, "inventario"));
@@ -833,10 +853,12 @@
                 });
 
                 atualizarContadores();
-                definirEstadoPesquisa('', false);
+                if (!preservarStatus) {
+                    definirEstadoPesquisa('', false);
+                }
             } catch (error) {
                 console.error("Erro ao carregar inventário:", error);
-                definirEstadoPesquisa('Erro ao carregar inventário', false);
+                definirEstadoPesquisa('Erro ao carregar inventário', false, 'danger');
             }
         }
 
@@ -959,17 +981,18 @@
             try {
                 if (id) {
                     await setDoc(doc(db, "inventario", id), dadosItem, { merge: true });
-                    alert('Item atualizado com sucesso!');
+                    definirEstadoPesquisa('Item atualizado com sucesso', false, 'success', 4000);
                 } else {
                     await addDoc(collection(db, "inventario"), dadosItem);
-                    alert('Item criado com sucesso!');
                     limparFormulario();
-                    definirEstadoPesquisa('', false);
+                    document.getElementById('input-pesquisa').value = '';
+                    termoPendenteConfirmacao = '';
+                    definirEstadoPesquisa('Adicionado com sucesso ao inventário', false, 'success', 4000);
                 }
-                carregarListaItens();
+                await carregarListaItens({ preservarStatus: true });
             } catch (error) {
                 console.error("Erro ao guardar:", error);
-                alert('Erro ao guardar o item.');
+                definirEstadoPesquisa('Erro ao guardar o item', false, 'danger', 5000);
             }
         });
 
@@ -980,13 +1003,14 @@
             if (confirm('Tens a certeza de que queres eliminar este item?')) {
                 try {
                     await deleteDoc(doc(db, "inventario", id));
-                    alert('Item eliminado com sucesso!');
                     limparFormulario();
-                    definirEstadoPesquisa('', false);
-                    carregarListaItens();
+                    document.getElementById('input-pesquisa').value = '';
+                    termoPendenteConfirmacao = '';
+                    definirEstadoPesquisa('Item eliminado com sucesso', false, 'success', 4000);
+                    await carregarListaItens({ preservarStatus: true });
                 } catch (error) {
                     console.error("Erro ao apagar:", error);
-                    alert('Erro ao apagar o item.');
+                    definirEstadoPesquisa('Erro ao apagar o item', false, 'danger', 5000);
                 }
             }
         }
