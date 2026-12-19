@@ -194,15 +194,15 @@
     </header>
 
     <div class="container-fluid px-4 mb-5">
-        <!-- Barra: Campo Pesquisar -> Dropdown Marca -> Botão Pesquisar -->
+        <!-- Barra: Campo Pesquisar -> Dropdown Marca (força escolha) -> Botão Pesquisar -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
             <div class="input-group" style="max-width: 280px;">
                 <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar" aria-label="Pesquisar">
                 <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar pesquisa">✕</button>
             </div>
 
-            <select id="select-categoria-pesquisa" class="form-select" style="max-width: 215px;" aria-label="Escolher marca">
-                <option value="Todos" selected>Todos (0)</option>
+            <select id="select-categoria-pesquisa" class="form-select" style="max-width: 225px;" aria-label="Escolher marca">
+                <option value="" selected disabled>-- Selecionar marca --</option>
                 <option value="Lego">🧱 Lego (0)</option>
                 <option value="Funko Pop">👾 Funko Pop (0)</option>
                 <option value="Hot Wheels">🔥 Hot Wheels (0)</option>
@@ -251,6 +251,7 @@
                                 <div class="col-md-6 mb-3">
                                     <label for="Marca" class="form-label">Marca / Secção</label>
                                     <select class="form-select" id="Marca" required onchange="verificarCamposPorMarca()">
+                                        <option value="" selected disabled>-- Selecionar marca --</option>
                                         <option value="Lego">Lego</option>
                                         <option value="Funko Pop">Funko Pop</option>
                                         <option value="Hot Wheels">Hot Wheels</option>
@@ -398,7 +399,6 @@
         const MARCAS_PRINCIPAIS = ['Lego', 'Funko Pop', 'Hot Wheels', 'Mini GT', 'Playmobil'];
 
         const ROTULOS_CATEGORIA = {
-            'Todos': 'Todos',
             'Lego': '🧱 Lego',
             'Funko Pop': '👾 Funko Pop',
             'Hot Wheels': '🔥 Hot Wheels',
@@ -408,7 +408,7 @@
         };
 
         let todosOsItens = [];
-        let secaoAtual = 'Todos';
+        let secaoAtual = '';
         let termoPendenteConfirmacao = '';
         let idPendenteEliminacao = '';
         let statusTimeoutId = null;
@@ -453,22 +453,18 @@
 
         function definirMarcaNoSelect(valor) {
             const select = document.getElementById('Marca');
+            if (!valor) {
+                select.value = '';
+                return;
+            }
             const alvo = normalizarMarca(valor);
             for (const opt of select.options) {
-                if (normalizarMarca(opt.value) === alvo) {
+                if (opt.value && normalizarMarca(opt.value) === alvo) {
                     select.value = opt.value;
                     return;
                 }
             }
             select.value = 'Outros';
-        }
-
-        function detectarMarcaPorTermo(termo) {
-            const t = String(termo || '').trim();
-            if (/^mgt\d+/i.test(t)) return 'Mini GT';
-            if (/^[a-z]{2,4}\d{2,4}[a-z0-9]*$/i.test(t) && !/^\d+$/.test(t)) return 'Hot Wheels';
-            if (/^\d{3,6}(-\d+)?$/.test(t)) return 'Lego';
-            return null;
         }
 
         function definirEstadoPesquisa(texto, confirmacao = null, variante = 'secondary', autoLimparMs = 0) {
@@ -523,7 +519,7 @@
 
         function encontrarItemExistente(termoRaw, marcaFiltro) {
             const termo = String(termoRaw || '').trim().toLowerCase();
-            if (!termo) return null;
+            if (!termo || !marcaFiltro) return null;
 
             const termoSemSucessoLego = termo.replace(/-1$/, '');
             const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
@@ -531,8 +527,7 @@
             const candidatos = todosOsItens.filter(item => {
                 const marcaItem = normalizarMarca(item.Marca);
                 if (marcaFiltro === 'Outros') return !principaisNorm.includes(marcaItem);
-                if (marcaFiltro && marcaFiltro !== 'Todos') return marcaItem === normalizarMarca(marcaFiltro);
-                return true;
+                return marcaItem === normalizarMarca(marcaFiltro);
             });
 
             const exatoNumero = candidatos.find(item => {
@@ -642,15 +637,18 @@
 
         // --- GESTÃO DE MARCA (DROPDOWN) ---
         window.mudarSecao = function(marca) {
-            secaoAtual = marca || 'Todos';
+            secaoAtual = marca || '';
             const selectCat = document.getElementById('select-categoria-pesquisa');
             if (selectCat && selectCat.value !== secaoAtual) {
                 selectCat.value = secaoAtual;
             }
 
-            if (!document.getElementById('item-id').value && secaoAtual !== 'Todos' && secaoAtual !== 'Outros') {
+            if (!document.getElementById('item-id').value) {
                 definirMarcaNoSelect(secaoAtual);
                 verificarCamposPorMarca();
+            }
+            if (secaoAtual) {
+                definirEstadoPesquisa('', null);
             }
         }
 
@@ -741,7 +739,9 @@
 
             const data = await response.json();
             if (data.error) throw new Error(data.error);
-            if (!Array.isArray(data) || data.length === 0) return;
+            if (!Array.isArray(data) || data.length === 0) {
+                throw new Error(`O item "${termo}" não foi encontrado em ${marca}.`);
+            }
 
             const item = marca === 'Funko Pop'
                 ? (data.find(d => String(d.itemNumber || d.sku || d.id || '').trim().toLowerCase() === String(termo).trim().toLowerCase()) || data[0])
@@ -784,48 +784,63 @@
 
         window.iniciarNovoItemComAutoPreenchimento = async function(termoRaw, marcaForcada) {
             const termo = String(termoRaw || '').trim();
-            limparFormulario();
+            const marcaAlvo = marcaForcada || document.getElementById('select-categoria-pesquisa').value;
 
-            const marcaAlvo = marcaForcada
-                || ((secaoAtual !== 'Todos' && secaoAtual !== 'Outros') ? secaoAtual : null)
-                || detectarMarcaPorTermo(termo)
-                || 'Lego';
+            if (!marcaAlvo) {
+                definirEstadoPesquisa('Seleciona uma marca antes de pesquisar.', null, 'danger', 4000);
+                document.getElementById('select-categoria-pesquisa').focus();
+                return;
+            }
+
+            limparFormulario();
+            secaoAtual = marcaAlvo;
 
             definirMarcaNoSelect(marcaAlvo);
             verificarCamposPorMarca();
-            document.getElementById('ToyNumber').value = termo.replace(/-1$/, '');
+            document.getElementById('ToyNumber').value = (marcaAlvo === 'Lego') ? termo.replace(/-1$/, '') : termo;
 
             if (!termo) return;
 
-            definirEstadoPesquisa(`A preencher "${termo}"...`, null, 'secondary');
+            definirEstadoPesquisa(`A preencher "${termo}" (${marcaAlvo})...`, null, 'secondary');
 
             try {
                 if (marcaAlvo === 'Lego') {
                     await autoPreencherLego(termo);
-                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', null, 'secondary');
+                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', null, 'success', 4000);
                 } else if (marcaAlvo === 'Funko Pop' || marcaAlvo === 'Mini GT' || marcaAlvo === 'Hot Wheels') {
                     await autoPreencherProxy(marcaAlvo, termo);
-                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, null, 'secondary');
+                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, null, 'success', 4000);
                 } else {
-                    definirEstadoPesquisa('', null);
+                    definirEstadoPesquisa(`O item "${termo}" não foi encontrado em ${marcaAlvo}.`, null, 'danger', 5000);
                 }
             } catch (erro) {
                 console.error(erro);
-                definirEstadoPesquisa('Sem auto-preenchimento automático', null, 'secondary');
+                definirEstadoPesquisa(`O item "${termo}" não foi encontrado em ${marcaAlvo}.`, null, 'danger', 5000);
             }
         };
 
         // --- AÇÃO DO BOTÃO PESQUISAR ---
         function executarPesquisaInteligente() {
             const termo = document.getElementById('input-pesquisa').value.trim();
+            const marcaSelecionada = document.getElementById('select-categoria-pesquisa').value;
             idPendenteEliminacao = '';
+
+            if (!marcaSelecionada) {
+                termoPendenteConfirmacao = '';
+                definirEstadoPesquisa('Seleciona uma marca antes de pesquisar.', null, 'danger', 4000);
+                document.getElementById('select-categoria-pesquisa').focus();
+                return;
+            }
+
+            secaoAtual = marcaSelecionada;
+
             if (!termo) {
                 termoPendenteConfirmacao = '';
                 definirEstadoPesquisa('', null);
                 return;
             }
 
-            const existente = encontrarItemExistente(termo, secaoAtual);
+            const existente = encontrarItemExistente(termo, marcaSelecionada);
 
             if (existente) {
                 termoPendenteConfirmacao = '';
@@ -916,8 +931,6 @@
                 if (opt) opt.textContent = `${ROTULOS_CATEGORIA[valor]} (${total})`;
             };
 
-            setTexto('Todos', todosOsItens.length);
-
             MARCAS_PRINCIPAIS.forEach(m => {
                 const count = todosOsItens.filter(i => normalizarMarca(i.Marca) === normalizarMarca(m)).length;
                 setTexto(m, count);
@@ -954,9 +967,9 @@
             document.getElementById('btn-guardar').textContent = 'Guardar Novo Item';
             document.getElementById('btn-apagar').style.display = 'none';
 
-            if (secaoAtual !== 'Todos' && secaoAtual !== 'Outros') {
-                definirMarcaNoSelect(secaoAtual);
-            }
+            const marcaAtual = document.getElementById('select-categoria-pesquisa').value || '';
+            secaoAtual = marcaAtual;
+            definirMarcaNoSelect(marcaAtual);
             verificarCamposPorMarca();
         }
 
@@ -964,7 +977,7 @@
             idPendenteEliminacao = '';
             document.getElementById('item-id').value = item.id;
             document.getElementById('NomeNaColecao').value = item.NomeNaColecao || '';
-            definirMarcaNoSelect(item.Marca || 'Lego');
+            definirMarcaNoSelect(item.Marca || '');
             document.getElementById('Estado').value = item.Estado || 'Adquirido';
             document.getElementById('Colecao').value = item.Colecao || '';
             atualizarLinkSerie(item.LinkSerie || '');
