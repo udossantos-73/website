@@ -670,8 +670,8 @@
                 labelColecao.textContent = 'Tema LEGO (ex: Speed Champions)';
                 if (!document.getElementById('Tipo').value) document.getElementById('Tipo').value = 'Set';
             } else if (marca === 'Funko Pop') {
-                labelToyNumber.textContent = 'Nº Caixa Funko';
-                labelNumColecao.textContent = 'Nº na Coleção';
+                labelToyNumber.textContent = 'Item Number Funko';
+                labelNumColecao.textContent = 'Box Number';
                 labelColecao.textContent = 'Franquia / Coleção (ex: Star Wars, Formula 1)';
                 if (!document.getElementById('Tipo').value || document.getElementById('Tipo').value === 'Set' || document.getElementById('Tipo').value === 'Carro 1/64') {
                     document.getElementById('Tipo').value = 'Figura';
@@ -728,7 +728,7 @@
 
         async function autoPreencherProxy(marca, termo) {
             const payload = marca === 'Funko Pop'
-                ? { search: termo, store: 'PT', marca: 'funko' }
+                ? { search: termo, searchBy: 'itemNumber', store: 'PT', marca: 'funko' }
                 : marca === 'Mini GT'
                     ? { search: termo, marca: 'minigt' }
                     : { search: termo, marca: 'hotwheels' };
@@ -743,7 +743,10 @@
             if (data.error) throw new Error(data.error);
             if (!Array.isArray(data) || data.length === 0) return;
 
-            const item = data[0];
+            const item = marca === 'Funko Pop'
+                ? (data.find(d => String(d.itemNumber || d.sku || d.id || '').trim().toLowerCase() === String(termo).trim().toLowerCase()) || data[0])
+                : data[0];
+
             document.getElementById('Marca').value = marca;
             verificarCamposPorMarca();
             document.getElementById('NomeNaColecao').value = item.name || item.title || '';
@@ -752,7 +755,8 @@
 
             if (marca === 'Funko Pop') {
                 document.getElementById('Tipo').value = 'Figura';
-                document.getElementById('ToyNumber').value = String(item.boxNumber || item.number || termo).trim();
+                document.getElementById('ToyNumber').value = String(item.itemNumber || item.sku || item.id || termo).trim();
+                document.getElementById('NumeroNaColecao').value = String(item.boxNumber || item.number || '').trim();
                 const precoLimpo = parseFloat(String(item.originalPrice || '').replace(/[^0-9.,]/g, '').replace(',', '.'));
                 document.getElementById('ValorMercado').value = !isNaN(precoLimpo) ? precoLimpo : 0;
                 document.getElementById('Imagem').value = Array.isArray(item.images) && item.images.length > 0
