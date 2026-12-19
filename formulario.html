@@ -194,8 +194,8 @@
     </header>
 
     <div class="container-fluid px-4 mb-5">
-        <!-- Barra na ordem pedida: Campo Pesquisar -> Dropdown Marca -> Botão Pesquisar -> Botão Adicionar (só quando não existe na coleção) -->
-        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-4">
+        <!-- Barra: Campo Pesquisar -> Dropdown Marca -> Botão Pesquisar -->
+        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
             <div class="input-group" style="max-width: 280px;">
                 <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar" aria-label="Pesquisar">
                 <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar pesquisa">✕</button>
@@ -212,7 +212,16 @@
             </select>
 
             <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
-            <button class="btn btn-primary-blue" type="button" id="btn-novo" style="display:none;" onclick="confirmarAdicionarItemPesquisado()">+ Adicionar</button>
+        </div>
+
+        <!-- Mensagem de estado e confirmação (entre Pesquisar e o banner azul, sem linha) -->
+        <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3" style="min-height: 31px;">
+            <span id="status-pesquisa-texto" class="small fw-semibold text-secondary"></span>
+            <div id="confirmacao-adicionar" class="d-flex align-items-center gap-2" style="display: none !important;">
+                <span class="small fw-semibold text-dark">Deseja adicionar ao inventário?</span>
+                <button type="button" class="btn btn-primary-blue btn-sm py-0 px-3" id="btn-confirmar-sim">Sim</button>
+                <button type="button" class="btn btn-outline-secondary bg-white btn-sm py-0 px-3" id="btn-confirmar-nao">Não</button>
+            </div>
         </div>
 
         <div id="estado-auth-aviso" class="text-center text-warning small mb-3" style="display:none;">
@@ -223,9 +232,8 @@
             <!-- Formulário de Edição / Criação -->
             <div class="col-lg-9 col-xl-8">
                 <div class="card shadow">
-                    <div class="card-header card-header-blue d-flex justify-content-between align-items-center">
+                    <div class="card-header card-header-blue">
                         <h6 class="mb-0 fw-semibold" id="form-titulo">Adicionar Novo Item</h6>
-                        <small class="opacity-75" id="status-pesquisa-texto"></small>
                     </div>
                     <div class="card-body p-4">
 
@@ -396,6 +404,7 @@
 
         let todosOsItens = [];
         let secaoAtual = 'Todos';
+        let termoPendenteConfirmacao = '';
 
         function normalizarMarca(v) {
             return String(v || '').toLowerCase().replace(/\s+/g, '');
@@ -455,9 +464,23 @@
             return null;
         }
 
-        function definirVisibilidadeBotaoAdicionar(mostrar) {
-            const btnNovo = document.getElementById('btn-novo');
-            if (btnNovo) btnNovo.style.display = mostrar ? 'inline-block' : 'none';
+        function definirEstadoPesquisa(texto, mostrarConfirmacao = false) {
+            const statusEl = document.getElementById('status-pesquisa-texto');
+            const confEl = document.getElementById('confirmacao-adicionar');
+
+            if (statusEl) {
+                statusEl.textContent = texto || '';
+                statusEl.style.display = (texto && !mostrarConfirmacao) ? 'inline' : 'none';
+            }
+
+            if (confEl) {
+                if (mostrarConfirmacao) {
+                    confEl.style.removeProperty('display');
+                    confEl.style.display = 'flex';
+                } else {
+                    confEl.style.setProperty('display', 'none', 'important');
+                }
+            }
         }
 
         function encontrarItemExistente(termoRaw, marcaFiltro) {
@@ -575,7 +598,7 @@
                 avisoAuth.style.display = 'block';
                 menuContainer.style.display = 'none';
                 document.getElementById('nav-menu').style.display = 'none';
-                definirVisibilidadeBotaoAdicionar(false);
+                definirEstadoPesquisa('', false);
             }
         });
 
@@ -636,7 +659,7 @@
             }
         }
 
-        // --- AUTO-PREENCHIMENTO SILENCIOSO (SEM CAIXAS VISUAIS) ---
+        // --- AUTO-PREENCHIMENTO SILENCIOSO ---
         async function autoPreencherLego(rawNum) {
             const setNum = rawNum.includes('-') ? rawNum : `${rawNum}-1`;
             const resSet = await fetch(`https://rebrickable.com/api/v3/lego/sets/${setNum}/`, {
@@ -720,7 +743,6 @@
         window.iniciarNovoItemComAutoPreenchimento = async function(termoRaw, marcaForcada) {
             const termo = String(termoRaw || '').trim();
             limparFormulario();
-            definirVisibilidadeBotaoAdicionar(true);
 
             const marcaAlvo = marcaForcada
                 || ((secaoAtual !== 'Todos' && secaoAtual !== 'Outros') ? secaoAtual : null)
@@ -733,22 +755,21 @@
 
             if (!termo) return;
 
-            const statusEl = document.getElementById('status-pesquisa-texto');
-            statusEl.textContent = `Não encontrado — a preencher "${termo}"...`;
+            definirEstadoPesquisa(`A preencher "${termo}"...`, false);
 
             try {
                 if (marcaAlvo === 'Lego') {
                     await autoPreencherLego(termo);
-                    statusEl.textContent = 'Dados preenchidos via Rebrickable';
+                    definirEstadoPesquisa('Dados preenchidos via Rebrickable', false);
                 } else if (marcaAlvo === 'Funko Pop' || marcaAlvo === 'Mini GT' || marcaAlvo === 'Hot Wheels') {
                     await autoPreencherProxy(marcaAlvo, termo);
-                    statusEl.textContent = `Dados preenchidos (${marcaAlvo})`;
+                    definirEstadoPesquisa(`Dados preenchidos (${marcaAlvo})`, false);
                 } else {
-                    statusEl.textContent = 'Não encontrado na coleção';
+                    definirEstadoPesquisa('', false);
                 }
             } catch (erro) {
                 console.error(erro);
-                statusEl.textContent = 'Sem auto-preenchimento automático';
+                definirEstadoPesquisa('Sem auto-preenchimento automático', false);
             }
         };
 
@@ -756,27 +777,37 @@
         function executarPesquisaInteligente() {
             const termo = document.getElementById('input-pesquisa').value.trim();
             if (!termo) {
-                definirVisibilidadeBotaoAdicionar(false);
-                document.getElementById('status-pesquisa-texto').textContent = '';
+                termoPendenteConfirmacao = '';
+                definirEstadoPesquisa('', false);
                 return;
             }
 
             const existente = encontrarItemExistente(termo, secaoAtual);
 
             if (existente) {
-                definirVisibilidadeBotaoAdicionar(false);
-                document.getElementById('status-pesquisa-texto').textContent = 'Encontrado na coleção';
+                termoPendenteConfirmacao = '';
+                definirEstadoPesquisa('Encontrado na coleção', false);
                 preencherFormulario(existente, { scroll: false });
             } else {
-                iniciarNovoItemComAutoPreenchimento(termo);
+                termoPendenteConfirmacao = termo;
+                limparFormulario();
+                definirEstadoPesquisa('', true);
             }
         }
 
-        window.confirmarAdicionarItemPesquisado = function() {
-            const termo = document.getElementById('input-pesquisa').value.trim();
-            if (!termo) return;
+        document.getElementById('btn-confirmar-sim').addEventListener('click', () => {
+            const termo = termoPendenteConfirmacao || document.getElementById('input-pesquisa').value.trim();
+            termoPendenteConfirmacao = '';
             iniciarNovoItemComAutoPreenchimento(termo);
-        };
+        });
+
+        document.getElementById('btn-confirmar-nao').addEventListener('click', () => {
+            termoPendenteConfirmacao = '';
+            document.getElementById('input-pesquisa').value = '';
+            definirEstadoPesquisa('', false);
+            limparFormulario();
+            document.getElementById('input-pesquisa').focus();
+        });
 
         window.atualizarPreviewImagem = function() {
             const urlStr = document.getElementById('Imagem').value.split(',')[0].trim();
@@ -792,7 +823,7 @@
 
         // --- FIRESTORE CRUD ---
         async function carregarListaItens() {
-            document.getElementById('status-pesquisa-texto').textContent = 'A carregar inventário...';
+            definirEstadoPesquisa('A carregar inventário...', false);
 
             try {
                 const querySnapshot = await getDocs(collection(db, "inventario"));
@@ -802,10 +833,10 @@
                 });
 
                 atualizarContadores();
-                document.getElementById('status-pesquisa-texto').textContent = '';
+                definirEstadoPesquisa('', false);
             } catch (error) {
                 console.error("Erro ao carregar inventário:", error);
-                document.getElementById('status-pesquisa-texto').textContent = 'Erro ao carregar inventário';
+                definirEstadoPesquisa('Erro ao carregar inventário', false);
             }
         }
 
@@ -835,9 +866,9 @@
             }
         });
         document.getElementById('btn-limpar-pesquisa').addEventListener('click', () => {
+            termoPendenteConfirmacao = '';
             document.getElementById('input-pesquisa').value = '';
-            definirVisibilidadeBotaoAdicionar(false);
-            document.getElementById('status-pesquisa-texto').textContent = '';
+            definirEstadoPesquisa('', false);
             limparFormulario();
         });
 
@@ -933,7 +964,7 @@
                     await addDoc(collection(db, "inventario"), dadosItem);
                     alert('Item criado com sucesso!');
                     limparFormulario();
-                    definirVisibilidadeBotaoAdicionar(false);
+                    definirEstadoPesquisa('', false);
                 }
                 carregarListaItens();
             } catch (error) {
@@ -951,7 +982,7 @@
                     await deleteDoc(doc(db, "inventario", id));
                     alert('Item eliminado com sucesso!');
                     limparFormulario();
-                    definirVisibilidadeBotaoAdicionar(false);
+                    definirEstadoPesquisa('', false);
                     carregarListaItens();
                 } catch (error) {
                     console.error("Erro ao apagar:", error);
