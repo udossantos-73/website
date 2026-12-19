@@ -129,34 +129,6 @@
             border-bottom: none;
         }
 
-        /* Lista de Itens estilo Tabela Limpa */
-        #lista-itens .list-group-item {
-            border-left: none;
-            border-right: none;
-            border-color: #edf2f7;
-            padding: 0.65rem 0.85rem;
-            transition: background-color 0.12s;
-        }
-
-        #lista-itens .list-group-item:hover {
-            background-color: #ebf8ff;
-        }
-
-        #lista-itens .list-group-item strong {
-            color: var(--primary-blue);
-        }
-
-        .thumb-mini {
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            border-radius: 4px;
-            padding: 2px;
-            flex-shrink: 0;
-        }
-
         /* Botões e Formulário */
         .btn-primary-blue {
             background-color: var(--primary-blue);
@@ -222,7 +194,7 @@
     </header>
 
     <div class="container-fluid px-4 mb-5">
-        <!-- Barra na ordem pedida: Campo Pesquisar -> Dropdown Marca -> Botão Pesquisar -> Botão Adicionar -->
+        <!-- Barra na ordem pedida: Campo Pesquisar -> Dropdown Marca -> Botão Pesquisar -> Botão Adicionar (só quando não existe na coleção) -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-4">
             <div class="input-group" style="max-width: 280px;">
                 <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar" aria-label="Pesquisar">
@@ -240,30 +212,20 @@
             </select>
 
             <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
-            <button class="btn btn-primary-blue" type="button" id="btn-novo" onclick="limparFormulario()">+ Adicionar</button>
+            <button class="btn btn-primary-blue" type="button" id="btn-novo" style="display:none;" onclick="confirmarAdicionarItemPesquisado()">+ Adicionar</button>
         </div>
 
-        <div class="row g-4">
-            <!-- Coluna da Esquerda: Lista de Itens Filtrada pela Marca -->
-            <div class="col-md-5 mb-4">
+        <div id="estado-auth-aviso" class="text-center text-warning small mb-3" style="display:none;">
+            Clica em <b>Entrar com Google</b> no topo para aceder ao inventário.
+        </div>
+
+        <div class="row justify-content-center">
+            <!-- Formulário de Edição / Criação -->
+            <div class="col-lg-9 col-xl-8">
                 <div class="card shadow">
                     <div class="card-header card-header-blue d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0 fw-semibold" id="titulo-lista">Lista: Todos</h6>
-                        <small class="opacity-75">Clica para editar</small>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="list-group list-group-flush overflow-auto" id="lista-itens" style="max-height: 620px;">
-                            <div class="text-center p-4 text-muted">A verificar autenticação...</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Coluna da Direita: Formulário de Edição / Criação -->
-            <div class="col-md-7">
-                <div class="card shadow">
-                    <div class="card-header card-header-blue">
                         <h6 class="mb-0 fw-semibold" id="form-titulo">Adicionar Novo Item</h6>
+                        <small class="opacity-75" id="status-pesquisa-texto"></small>
                     </div>
                     <div class="card-body p-4">
 
@@ -507,12 +469,6 @@
             return String(v || '').toLowerCase().replace(/\s+/g, '');
         }
 
-        function escaparHtml(str) {
-            return String(str || '').replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[m]));
-        }
-
         function obterToyNumber(item) {
             const toy = String(item.ToyNumber || '').trim();
             if (toy) return toy;
@@ -567,6 +523,11 @@
             return null;
         }
 
+        function definirVisibilidadeBotaoAdicionar(mostrar) {
+            const btnNovo = document.getElementById('btn-novo');
+            if (btnNovo) btnNovo.style.display = mostrar ? 'inline-block' : 'none';
+        }
+
         function encontrarItemExistente(termoRaw, marcaFiltro) {
             const termo = String(termoRaw || '').trim().toLowerCase();
             if (!termo) return null;
@@ -593,7 +554,16 @@
             const exatoNome = candidatos.find(item =>
                 String(item.NomeNaColecao || '').trim().toLowerCase() === termo
             );
-            return exatoNome || null;
+            if (exatoNome) return exatoNome;
+
+            // 3. Correspondência parcial única
+            const parciais = candidatos.filter(item => {
+                const nome = String(item.NomeNaColecao || '').toLowerCase();
+                const toy = obterToyNumber(item).toLowerCase();
+                const numCol = obterNumeroColecao(item).toLowerCase();
+                return nome.includes(termo) || toy.includes(termo) || numCol.includes(termo);
+            });
+            return parciais.length === 1 ? parciais[0] : null;
         }
 
         // --- LINK DA SÉRIE ---
@@ -656,10 +626,12 @@
             const userName = document.getElementById('user-name');
             const menuContainer = document.getElementById('menu-container');
             const adminStatsBtn = document.getElementById('admin-stats-btn');
+            const avisoAuth = document.getElementById('estado-auth-aviso');
 
             if (user) {
                 btnLogin.style.display = 'none';
                 userInfo.style.display = 'block';
+                avisoAuth.style.display = 'none';
                 const nomeCompleto = user.displayName || user.email;
                 userName.textContent = nomeCompleto.split(' ')[0];
 
@@ -671,9 +643,10 @@
             } else {
                 btnLogin.style.display = 'block';
                 userInfo.style.display = 'none';
+                avisoAuth.style.display = 'block';
                 menuContainer.style.display = 'none';
                 document.getElementById('nav-menu').style.display = 'none';
-                document.getElementById('lista-itens').innerHTML = '<div class="text-warning p-3 text-center">Clica em <b>Entrar com Google</b> no topo para aceder ao inventário.</div>';
+                definirVisibilidadeBotaoAdicionar(false);
             }
         });
 
@@ -685,13 +658,10 @@
                 selectCat.value = secaoAtual;
             }
 
-            document.getElementById('titulo-lista').textContent = `Lista: ${secaoAtual}`;
-
             if (!document.getElementById('item-id').value && secaoAtual !== 'Todos' && secaoAtual !== 'Outros') {
                 definirMarcaNoSelect(secaoAtual);
                 verificarCamposPorMarca();
             }
-            aplicarFiltros();
         }
 
         document.getElementById('select-categoria-pesquisa').addEventListener('change', (e) => {
@@ -750,10 +720,11 @@
             }
         }
 
-        // --- DISPARAR AUTO-PREENCHIMENTO EXTERNO PARA NOVO ITEM ---
+        // --- AUTO-PREENCHIMENTO EXTERNO PARA NOVO ITEM ---
         window.iniciarNovoItemComAutoPreenchimento = function(termoRaw, marcaForcada) {
             const termo = String(termoRaw || '').trim();
             limparFormulario();
+            definirVisibilidadeBotaoAdicionar(true);
 
             const marcaAlvo = marcaForcada
                 || ((secaoAtual !== 'Todos' && secaoAtual !== 'Outros') ? secaoAtual : null)
@@ -762,6 +733,8 @@
 
             definirMarcaNoSelect(marcaAlvo);
             verificarCamposPorMarca();
+
+            document.getElementById('status-pesquisa-texto').textContent = `Não encontrado na coleção — a pesquisar "${termo}"...`;
 
             if (!termo) return;
 
@@ -787,25 +760,32 @@
             }
         };
 
-        // --- AÇÃO DO BOTÃO PESQUISAR (COLEÇÃO -> FORMULÁRIO / AUTO-PREENCHIMENTO) ---
+        // --- AÇÃO DO BOTÃO PESQUISAR ---
         function executarPesquisaInteligente() {
             const termo = document.getElementById('input-pesquisa').value.trim();
-            const filtrados = aplicarFiltros();
-
-            if (!termo) return;
-
-            const existente = encontrarItemExistente(termo, secaoAtual)
-                || (filtrados.length === 1 ? filtrados[0] : null);
-
-            if (existente) {
-                preencherFormulario(existente, { scroll: false });
+            if (!termo) {
+                definirVisibilidadeBotaoAdicionar(false);
+                document.getElementById('status-pesquisa-texto').textContent = '';
                 return;
             }
 
-            if (filtrados.length === 0) {
+            const existente = encontrarItemExistente(termo, secaoAtual);
+
+            if (existente) {
+                definirVisibilidadeBotaoAdicionar(false);
+                document.getElementById('status-pesquisa-texto').textContent = 'Encontrado na coleção';
+                preencherFormulario(existente, { scroll: false });
+            } else {
                 iniciarNovoItemComAutoPreenchimento(termo);
             }
         }
+
+        // Botão "+ Adicionar" (só visível quando o item pesquisado não existe na coleção)
+        window.confirmarAdicionarItemPesquisado = function() {
+            const termo = document.getElementById('input-pesquisa').value.trim();
+            if (!termo) return;
+            iniciarNovoItemComAutoPreenchimento(termo);
+        };
 
         // --- AUTO-PREENCHIMENTO LEGO VIA REBRICKABLE ---
         document.getElementById('btn-buscar-lego').addEventListener('click', async () => {
@@ -842,6 +822,7 @@
                 document.getElementById('Imagem').value = set.set_img_url || '';
 
                 atualizarPreviewImagem();
+                document.getElementById('status-pesquisa-texto').textContent = 'Dados preenchidos via Rebrickable';
 
                 const jaExiste = todosOsItens.some(i =>
                     normalizarMarca(i.Marca) === 'lego' &&
@@ -1200,8 +1181,7 @@
 
         // --- FIRESTORE CRUD ---
         async function carregarListaItens() {
-            const listaDiv = document.getElementById('lista-itens');
-            listaDiv.innerHTML = '<div class="text-center p-3">A carregar inventário...</div>';
+            document.getElementById('status-pesquisa-texto').textContent = 'A carregar inventário...';
 
             try {
                 const querySnapshot = await getDocs(collection(db, "inventario"));
@@ -1211,10 +1191,10 @@
                 });
 
                 atualizarContadores();
-                aplicarFiltros();
+                document.getElementById('status-pesquisa-texto').textContent = '';
             } catch (error) {
                 console.error("Erro ao carregar inventário:", error);
-                listaDiv.innerHTML = `<div class="text-danger p-3 small"><strong>Erro:</strong> ${error.message}</div>`;
+                document.getElementById('status-pesquisa-texto').textContent = 'Erro ao carregar inventário';
             }
         }
 
@@ -1236,99 +1216,6 @@
             setTexto('Outros', countOutros);
         }
 
-        function aplicarFiltros() {
-            const termo = document.getElementById('input-pesquisa').value.trim().toLowerCase();
-            const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
-
-            const filtrados = todosOsItens.filter(item => {
-                const marcaItem = normalizarMarca(item.Marca);
-
-                if (secaoAtual === 'Outros') {
-                    if (principaisNorm.includes(marcaItem)) return false;
-                } else if (secaoAtual !== 'Todos') {
-                    if (marcaItem !== normalizarMarca(secaoAtual)) return false;
-                }
-
-                if (termo) {
-                    const nomeMatch = (item.NomeNaColecao || '').toLowerCase().includes(termo);
-                    const colecaoMatch = (item.Colecao || '').toLowerCase().includes(termo);
-                    const numMatch = obterToyNumber(item).toLowerCase().includes(termo)
-                        || obterNumeroColecao(item).toLowerCase().includes(termo)
-                        || String(item.NumeroSerie || '').toLowerCase().includes(termo);
-                    return nomeMatch || colecaoMatch || numMatch;
-                }
-
-                return true;
-            });
-
-            renderizarLista(filtrados);
-            return filtrados;
-        }
-
-        function renderizarLista(itens) {
-            const listaDiv = document.getElementById('lista-itens');
-            listaDiv.innerHTML = '';
-
-            const termoAtual = document.getElementById('input-pesquisa').value.trim();
-
-            if (itens.length === 0) {
-                if (!termoAtual) {
-                    listaDiv.innerHTML = '<div class="p-3 text-muted text-center">Nenhum item nesta secção.</div>';
-                    return;
-                }
-
-                const termoEscapado = escaparHtml(termoAtual);
-                const termoJs = JSON.stringify(termoAtual);
-
-                listaDiv.innerHTML = `
-                    <div class="p-4 text-center">
-                        <p class="mb-3 text-muted">Nenhum item encontrado para <strong>"${termoEscapado}"</strong>.</p>
-                        <button type="button" class="btn btn-primary-blue btn-sm" onclick='iniciarNovoItemComAutoPreenchimento(${termoJs})'>
-                            + Adicionar e Auto-preencher
-                        </button>
-                    </div>
-                `;
-                return;
-            }
-
-            itens.forEach(item => {
-                const a = document.createElement('a');
-                a.href = "#";
-                a.className = "list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2";
-
-                const toyTexto = obterToyNumber(item);
-                const numColecaoTexto = obterNumeroColecao(item);
-                const prefixoNumero = toyTexto ? `Nº ${toyTexto}` : (numColecaoTexto ? `Nº ${numColecaoTexto}` : '');
-                const corEstado = item.Estado === 'Wishlist' ? 'bg-warning text-dark' : (item.Estado === 'Encomendado' ? 'bg-info text-dark' : 'bg-success');
-
-                let thumbUrl = 'https://placehold.co/44x44?text=📦';
-                if (Array.isArray(item.Imagem) && item.Imagem.length > 0) {
-                    thumbUrl = item.Imagem[0];
-                } else if (typeof item.Imagem === 'string' && item.Imagem.trim().startsWith('http')) {
-                    thumbUrl = item.Imagem.split(',')[0].trim();
-                }
-
-                a.innerHTML = `
-                    <div class="d-flex align-items-center gap-2 overflow-hidden">
-                        <img src="${thumbUrl}" class="thumb-mini" alt="" onerror="this.src='https://placehold.co/44x44?text=📦'">
-                        <div class="text-truncate">
-                            <strong>${prefixoNumero ? prefixoNumero + ' - ' : ''}${item.NomeNaColecao || 'Sem Nome'}</strong><br>
-                            <small class="text-muted">${item.Marca || ''} ${item.Colecao ? '• ' + item.Colecao : ''}${numColecaoTexto ? ' • ' + numColecaoTexto : ''}</small>
-                        </div>
-                    </div>
-                    <div class="text-end flex-shrink-0">
-                        <span class="badge ${corEstado} d-block mb-1">${item.Estado || 'Adquirido'}</span>
-                        <span class="badge bg-light text-dark border">${item.Pertence || ''}</span>
-                    </div>
-                `;
-                a.onclick = (e) => {
-                    e.preventDefault();
-                    preencherFormulario(item, { scroll: true });
-                };
-                listaDiv.appendChild(a);
-            });
-        }
-
         document.getElementById('btn-pesquisar').addEventListener('click', executarPesquisaInteligente);
         document.getElementById('input-pesquisa').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -1338,7 +1225,9 @@
         });
         document.getElementById('btn-limpar-pesquisa').addEventListener('click', () => {
             document.getElementById('input-pesquisa').value = '';
-            aplicarFiltros();
+            definirVisibilidadeBotaoAdicionar(false);
+            document.getElementById('status-pesquisa-texto').textContent = '';
+            limparFormulario();
         });
 
         window.limparFormulario = function() {
@@ -1440,6 +1329,7 @@
                     await addDoc(collection(db, "inventario"), dadosItem);
                     alert('Item criado com sucesso!');
                     limparFormulario();
+                    definirVisibilidadeBotaoAdicionar(false);
                 }
                 carregarListaItens();
             } catch (error) {
@@ -1457,6 +1347,7 @@
                     await deleteDoc(doc(db, "inventario", id));
                     alert('Item eliminado com sucesso!');
                     limparFormulario();
+                    definirVisibilidadeBotaoAdicionar(false);
                     carregarListaItens();
                 } catch (error) {
                     console.error("Erro ao apagar:", error);
