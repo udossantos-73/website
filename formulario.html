@@ -114,32 +114,6 @@
         .nav-menu a.blue-link { color: #007acc; }
         .nav-menu a.add-link { color: #64748b; }
 
-        /* Tabs / Secções */
-        #tabs-marcas {
-            border: 1px solid var(--border-subtle);
-            border-radius: 8px;
-            justify-content: center;
-            gap: 0.3rem;
-        }
-
-        #tabs-marcas .nav-link {
-            color: #4a5568;
-            font-weight: 500;
-            font-size: 0.9rem;
-            border-radius: 6px;
-            padding: 0.4rem 0.85rem;
-        }
-
-        #tabs-marcas .nav-link.active {
-            background-color: var(--primary-blue);
-            color: #fff;
-        }
-
-        #tabs-marcas .nav-link.active .badge {
-            background-color: rgba(255, 255, 255, 0.25) !important;
-            color: #fff;
-        }
-
         /* Cartões e Cabeçalhos Azuis */
         .card {
             border: 1px solid var(--border-subtle);
@@ -248,45 +222,29 @@
     </header>
 
     <div class="container-fluid px-4 mb-5">
-        <!-- Secções por Marca (Tabs) -->
-        <div class="d-flex justify-content-center mb-3">
-            <ul class="nav nav-pills bg-white p-2 rounded shadow-sm" id="tabs-marcas" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link active" data-marca="Todos" type="button" onclick="mudarSecao('Todos', this)">Todos <span class="badge bg-secondary ms-1" id="badge-Todos">0</span></button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-marca="Lego" type="button" onclick="mudarSecao('Lego', this)">🧱 Lego <span class="badge bg-secondary ms-1" id="badge-Lego">0</span></button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-marca="Funko Pop" type="button" onclick="mudarSecao('Funko Pop', this)">👾 Funko Pop <span class="badge bg-secondary ms-1" id="badge-Funko Pop">0</span></button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-marca="Hot Wheels" type="button" onclick="mudarSecao('Hot Wheels', this)">🔥 Hot Wheels <span class="badge bg-secondary ms-1" id="badge-Hot Wheels">0</span></button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-marca="Mini GT" type="button" onclick="mudarSecao('Mini GT', this)">🏎️ Mini GT <span class="badge bg-secondary ms-1" id="badge-Mini GT">0</span></button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-marca="Playmobil" type="button" onclick="mudarSecao('Playmobil', this)">🤠 Playmobil <span class="badge bg-secondary ms-1" id="badge-Playmobil">0</span></button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-marca="Outros" type="button" onclick="mudarSecao('Outros', this)">📦 Outros <span class="badge bg-secondary ms-1" id="badge-Outros">0</span></button>
-                </li>
-            </ul>
-        </div>
-
-        <!-- Barra de Pesquisa e Ação Rápida Centrada -->
+        <!-- Barra de Pesquisa, Dropdown de Categoria e Ação Rápida Centrada -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-4">
-            <div class="input-group" style="max-width: 380px;">
-                <input type="text" id="input-pesquisa" class="form-control" placeholder="Filtrar por Número, Coleção ou Nome...">
-                <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Filtrar</button>
-                <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar filtro">✕</button>
+            <select id="select-categoria-pesquisa" class="form-select" style="max-width: 220px;" aria-label="Escolher categoria">
+                <option value="Todos" selected>Todos (0)</option>
+                <option value="Lego">🧱 Lego (0)</option>
+                <option value="Funko Pop">👾 Funko Pop (0)</option>
+                <option value="Hot Wheels">🔥 Hot Wheels (0)</option>
+                <option value="Mini GT">🏎️ Mini GT (0)</option>
+                <option value="Playmobil">🤠 Playmobil (0)</option>
+                <option value="Outros">📦 Outros (0)</option>
+            </select>
+
+            <div class="input-group" style="max-width: 390px;">
+                <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar por Número, Coleção ou Nome...">
+                <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
+                <button class="btn btn-outline-secondary bg-white" type="button" id="btn-limpar-pesquisa" title="Limpar pesquisa">✕</button>
             </div>
+
             <button class="btn btn-primary-blue" id="btn-novo" onclick="limparFormulario()">+ Novo Item</button>
         </div>
 
         <div class="row g-4">
-            <!-- Coluna da Esquerda: Lista de Itens Filtrada pela Secção -->
+            <!-- Coluna da Esquerda: Lista de Itens Filtrada pela Categoria -->
             <div class="col-md-5 mb-4">
                 <div class="card shadow">
                     <div class="card-header card-header-blue d-flex justify-content-between align-items-center">
@@ -500,7 +458,7 @@
         </div>
     </div>
 
-    <!-- Lógica Firebase, Tabs, Rebrickable e Proxy Apps Script -->
+    <!-- Lógica Firebase, Dropdown Categoria, Auto-Preenchimento e Proxy Apps Script -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getFirestore, collection, getDocs, doc, setDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -529,6 +487,16 @@
 
         const MARCAS_PRINCIPAIS = ['Lego', 'Funko Pop', 'Hot Wheels', 'Mini GT', 'Playmobil'];
 
+        const ROTULOS_CATEGORIA = {
+            'Todos': 'Todos',
+            'Lego': '🧱 Lego',
+            'Funko Pop': '👾 Funko Pop',
+            'Hot Wheels': '🔥 Hot Wheels',
+            'Mini GT': '🏎️ Mini GT',
+            'Playmobil': '🤠 Playmobil',
+            'Outros': '📦 Outros'
+        };
+
         let todosOsItens = [];
         let resultadosApify = [];
         let resultadosMiniGT = [];
@@ -537,6 +505,12 @@
 
         function normalizarMarca(v) {
             return String(v || '').toLowerCase().replace(/\s+/g, '');
+        }
+
+        function escaparHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
         }
 
         function obterToyNumber(item) {
@@ -583,6 +557,14 @@
                 }
             }
             select.value = 'Outros';
+        }
+
+        function detectarMarcaPorTermo(termo) {
+            const t = String(termo || '').trim();
+            if (/^mgt\d+/i.test(t)) return 'Mini GT';
+            if (/^[a-z]{2,4}\d{2,4}[a-z0-9]*$/i.test(t) && !/^\d+$/.test(t)) return 'Hot Wheels';
+            if (/^\d{3,6}(-\d+)?$/.test(t)) return 'Lego';
+            return null;
         }
 
         // --- LINK DA SÉRIE ---
@@ -666,21 +648,26 @@
             }
         });
 
-        // --- GESTÃO DE SECÇÕES / TABS ---
-        window.mudarSecao = function(marca, elementoBtn) {
-            secaoAtual = marca;
-            document.querySelectorAll('#tabs-marcas .nav-link').forEach(btn => btn.classList.remove('active'));
-            if (elementoBtn) elementoBtn.classList.add('active');
+        // --- GESTÃO DE CATEGORIA (DROPDOWN) ---
+        window.mudarSecao = function(marca) {
+            secaoAtual = marca || 'Todos';
+            const selectCat = document.getElementById('select-categoria-pesquisa');
+            if (selectCat && selectCat.value !== secaoAtual) {
+                selectCat.value = secaoAtual;
+            }
 
-            document.getElementById('titulo-lista').textContent = `Lista: ${marca}`;
-            document.getElementById('input-pesquisa').value = '';
+            document.getElementById('titulo-lista').textContent = `Lista: ${secaoAtual}`;
 
-            if (!document.getElementById('item-id').value && marca !== 'Todos') {
-                definirMarcaNoSelect(marca);
+            if (!document.getElementById('item-id').value && secaoAtual !== 'Todos' && secaoAtual !== 'Outros') {
+                definirMarcaNoSelect(secaoAtual);
                 verificarCamposPorMarca();
             }
             aplicarFiltros();
         }
+
+        document.getElementById('select-categoria-pesquisa').addEventListener('change', (e) => {
+            mudarSecao(e.target.value);
+        });
 
         window.verificarCamposPorMarca = function() {
             const marca = document.getElementById('Marca').value;
@@ -733,6 +720,45 @@
                 labelColecao.textContent = 'Série / Coleção (ex: Pantone, Star Wars)';
             }
         }
+
+        // --- NOVO ITEM COM AUTO-PREENCHIMENTO A PARTIR DA PESQUISA ---
+        window.iniciarNovoItemComAutoPreenchimento = function(termoRaw) {
+            const termo = String(termoRaw || '').trim();
+            limparFormulario();
+
+            const marcaAlvo = (secaoAtual !== 'Todos' && secaoAtual !== 'Outros')
+                ? secaoAtual
+                : (detectarMarcaPorTermo(termo) || 'Lego');
+
+            definirMarcaNoSelect(marcaAlvo);
+            verificarCamposPorMarca();
+
+            const formCard = document.getElementById('item-form').closest('.card');
+            if (formCard) formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            if (!termo) return;
+
+            if (marcaAlvo === 'Lego') {
+                const numLimpo = termo.replace(/-1$/, '');
+                document.getElementById('ToyNumber').value = numLimpo;
+                document.getElementById('input-lego-set').value = numLimpo;
+                document.getElementById('btn-buscar-lego').click();
+            } else if (marcaAlvo === 'Funko Pop') {
+                document.getElementById('ToyNumber').value = termo;
+                document.getElementById('input-funko-apify').value = termo;
+                document.getElementById('btn-buscar-funko-apify').click();
+            } else if (marcaAlvo === 'Mini GT') {
+                document.getElementById('ToyNumber').value = termo;
+                document.getElementById('input-minigt-busca').value = termo;
+                document.getElementById('btn-buscar-minigt').click();
+            } else if (marcaAlvo === 'Hot Wheels') {
+                document.getElementById('ToyNumber').value = termo;
+                document.getElementById('input-hotwheels-busca').value = termo;
+                document.getElementById('btn-buscar-hotwheels').click();
+            } else {
+                document.getElementById('ToyNumber').value = termo;
+            }
+        };
 
         // --- AUTO-PREENCHIMENTO LEGO VIA REBRICKABLE ---
         document.getElementById('btn-buscar-lego').addEventListener('click', async () => {
@@ -1146,17 +1172,21 @@
         }
 
         function atualizarContadores() {
-            document.getElementById('badge-Todos').textContent = todosOsItens.length;
+            const setTexto = (valor, total) => {
+                const opt = document.querySelector(`#select-categoria-pesquisa option[value="${valor}"]`);
+                if (opt) opt.textContent = `${ROTULOS_CATEGORIA[valor]} (${total})`;
+            };
+
+            setTexto('Todos', todosOsItens.length);
 
             MARCAS_PRINCIPAIS.forEach(m => {
                 const count = todosOsItens.filter(i => normalizarMarca(i.Marca) === normalizarMarca(m)).length;
-                const badge = document.getElementById(`badge-${m}`);
-                if (badge) badge.textContent = count;
+                setTexto(m, count);
             });
 
             const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
             const countOutros = todosOsItens.filter(i => !principaisNorm.includes(normalizarMarca(i.Marca))).length;
-            document.getElementById('badge-Outros').textContent = countOutros;
+            setTexto('Outros', countOutros);
         }
 
         function aplicarFiltros() {
@@ -1191,8 +1221,25 @@
             const listaDiv = document.getElementById('lista-itens');
             listaDiv.innerHTML = '';
 
+            const termoAtual = document.getElementById('input-pesquisa').value.trim();
+
             if (itens.length === 0) {
-                listaDiv.innerHTML = '<div class="p-3 text-muted text-center">Nenhum item nesta secção.</div>';
+                if (!termoAtual) {
+                    listaDiv.innerHTML = '<div class="p-3 text-muted text-center">Nenhum item nesta secção.</div>';
+                    return;
+                }
+
+                const termoEscapado = escaparHtml(termoAtual);
+                const termoJs = JSON.stringify(termoAtual);
+
+                listaDiv.innerHTML = `
+                    <div class="p-4 text-center">
+                        <p class="mb-3 text-muted">Nenhum item encontrado para <strong>"${termoEscapado}"</strong>.</p>
+                        <button type="button" class="btn btn-primary-blue btn-sm" onclick='iniciarNovoItemComAutoPreenchimento(${termoJs})'>
+                            + Adicionar Novo Item
+                        </button>
+                    </div>
+                `;
                 return;
             }
 
@@ -1235,7 +1282,12 @@
         }
 
         document.getElementById('btn-pesquisar').addEventListener('click', aplicarFiltros);
-        document.getElementById('input-pesquisa').addEventListener('keyup', aplicarFiltros);
+        document.getElementById('input-pesquisa').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                aplicarFiltros();
+            }
+        });
         document.getElementById('btn-limpar-pesquisa').addEventListener('click', () => {
             document.getElementById('input-pesquisa').value = '';
             aplicarFiltros();
@@ -1258,7 +1310,7 @@
             document.getElementById('btn-guardar').textContent = 'Guardar Novo Item';
             document.getElementById('btn-apagar').style.display = 'none';
 
-            if (secaoAtual !== 'Todos') {
+            if (secaoAtual !== 'Todos' && secaoAtual !== 'Outros') {
                 definirMarcaNoSelect(secaoAtual);
             }
             verificarCamposPorMarca();
