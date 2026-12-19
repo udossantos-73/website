@@ -25,7 +25,6 @@
             color: #2d3748;
         }
 
-        /* Cabeçalho estilo Inventário da Coleção */
         .top-header {
             padding: 1.25rem 2rem;
             display: flex;
@@ -59,7 +58,6 @@
             text-align: center;
         }
 
-        /* Linha do Título + Menu Hambúrguer */
         .title-row {
             display: flex;
             align-items: center;
@@ -84,7 +82,6 @@
             align-items: center;
         }
 
-        /* Nome "nav-menu" para não colidir com a classe .dropdown-menu do Bootstrap */
         .nav-menu {
             display: none;
             position: absolute;
@@ -114,7 +111,6 @@
         .nav-menu a.blue-link { color: #007acc; }
         .nav-menu a.add-link { color: #64748b; }
 
-        /* Cartões e Cabeçalhos Azuis */
         .card {
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
@@ -129,7 +125,6 @@
             border-bottom: none;
         }
 
-        /* Botões e Formulário */
         .btn-primary-blue {
             background-color: var(--primary-blue);
             border-color: var(--primary-blue);
@@ -164,7 +159,6 @@
 </head>
 <body>
 
-    <!-- Cabeçalho com menu hambúrguer -->
     <header class="container-fluid top-header">
         <div>
             <a href="index.html" class="btn-portal">← Voltar ao Portal</a>
@@ -194,7 +188,6 @@
     </header>
 
     <div class="container-fluid px-4 mb-5">
-        <!-- Barra: Campo Pesquisar -> Dropdown Marca (força escolha) -> Botão Pesquisar -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3">
             <div class="input-group" style="max-width: 280px;">
                 <input type="text" id="input-pesquisa" class="form-control" placeholder="Pesquisar" aria-label="Pesquisar">
@@ -214,7 +207,6 @@
             <button class="btn btn-primary-blue" type="button" id="btn-pesquisar">Pesquisar</button>
         </div>
 
-        <!-- Mensagem de estado e confirmações (entre Pesquisar e o banner azul, sem linha) -->
         <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 mb-3" style="min-height: 31px;">
             <span id="status-pesquisa-texto" class="small fw-semibold text-secondary"></span>
             <div id="confirmacao-adicionar" class="d-flex align-items-center gap-2" style="display: none !important;">
@@ -234,7 +226,6 @@
         </div>
 
         <div class="row justify-content-center">
-            <!-- Formulário de Edição / Criação -->
             <div class="col-lg-9 col-xl-8">
                 <div class="card shadow">
                     <div class="card-header card-header-blue">
@@ -246,7 +237,6 @@
                             <input type="hidden" id="item-id">
                             <input type="hidden" id="LinkSerie">
 
-                            <!-- Linha 1: Marca / Secção + Tipo -->
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label for="Marca" class="form-label">Marca / Secção</label>
@@ -267,7 +257,6 @@
                                 </div>
                             </div>
 
-                            <!-- Linha 2: Toy Number + Nome na Coleção + Nº na Coleção + Estado -->
                             <div class="row">
                                 <div class="col-md-2 mb-3">
                                     <label for="ToyNumber" class="form-label" id="label-toy-number">Toy Number</label>
@@ -294,7 +283,6 @@
                                 </div>
                             </div>
 
-                            <!-- Linha 3: Ano + Série / Coleção + Nº na Série -->
                             <div class="row">
                                 <div class="col-md-3 mb-3">
                                     <label for="Ano" class="form-label">Ano</label>
@@ -367,7 +355,6 @@
         </div>
     </div>
 
-    <!-- Lógica Firebase, Pesquisa Inteligente e Auto-Preenchimento -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getFirestore, collection, getDocs, doc, setDoc, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -410,6 +397,11 @@
         let termoPendenteConfirmacao = '';
         let idPendenteEliminacao = '';
         let statusTimeoutId = null;
+
+        let idPendenteEdicao = new URLSearchParams(window.location.search).get('id')
+            || new URLSearchParams(window.location.search).get('edit')
+            || sessionStorage.getItem('editarItemId')
+            || '';
 
         function normalizarMarca(v) {
             return String(v || '').toLowerCase().replace(/\s+/g, '');
@@ -561,7 +553,6 @@
             return parciais.length === 1 ? parciais[0] : null;
         }
 
-        // --- LINK DA SÉRIE ---
         window.atualizarLinkSerie = function(urlForcado) {
             const inputColecao = document.getElementById('Colecao');
             const inputLinkSerie = document.getElementById('LinkSerie');
@@ -588,7 +579,6 @@
             }
         }
 
-        // --- MENU HAMBÚRGUER ---
         window.toggleMenu = function() {
             const menu = document.getElementById('nav-menu');
             menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
@@ -601,7 +591,6 @@
             }
         });
 
-        // --- AUTENTICAÇÃO ---
         window.loginGoogle = async function() {
             try {
                 await signInWithPopup(auth, provider);
@@ -645,7 +634,6 @@
             }
         });
 
-        // --- GESTÃO DE MARCA (DROPDOWN) ---
         window.mudarSecao = function(marca) {
             secaoAtual = marca || '';
             const selectCat = document.getElementById('select-categoria-pesquisa');
@@ -705,7 +693,6 @@
             }
         }
 
-        // --- AUTO-PREENCHIMENTO SILENCIOSO ---
         async function autoPreencherLego(rawNum) {
             const setNum = rawNum.includes('-') ? rawNum : `${rawNum}-1`;
             const resSet = await fetch(`https://rebrickable.com/api/v3/lego/sets/${setNum}/`, {
@@ -852,7 +839,6 @@
             }
         };
 
-        // --- AÇÃO DO BOTÃO PESQUISAR ---
         function executarPesquisaInteligente() {
             const termo = document.getElementById('input-pesquisa').value.trim();
             const marcaSelecionada = document.getElementById('select-categoria-pesquisa').value;
@@ -940,7 +926,33 @@
             }
         }
 
-        // --- FIRESTORE CRUD ---
+        function aplicarEdicaoPendente() {
+            if (!idPendenteEdicao || !Array.isArray(todosOsItens) || todosOsItens.length === 0) return false;
+            const alvo = todosOsItens.find(i => String(i.id) === String(idPendenteEdicao));
+            idPendenteEdicao = '';
+            sessionStorage.removeItem('editarItemId');
+
+            if (!alvo) {
+                definirEstadoPesquisa('Item não encontrado para edição.', null, 'danger', 5000);
+                return false;
+            }
+
+            secaoAtual = alvo.Marca || '';
+            const selectCat = document.getElementById('select-categoria-pesquisa');
+            if (selectCat && alvo.Marca) {
+                const principaisNorm = MARCAS_PRINCIPAIS.map(normalizarMarca);
+                const marcaNorm = normalizarMarca(alvo.Marca);
+                const valorCat = principaisNorm.includes(marcaNorm)
+                    ? MARCAS_PRINCIPAIS[principaisNorm.indexOf(marcaNorm)]
+                    : 'Outros';
+                selectCat.value = valorCat;
+            }
+
+            preencherFormulario(alvo, { scroll: false });
+            definirEstadoPesquisa('Encontrado na coleção', null, 'success');
+            return true;
+        }
+
         async function carregarListaItens({ preservarStatus = false } = {}) {
             if (!preservarStatus) {
                 definirEstadoPesquisa('A carregar inventário...', null, 'secondary');
@@ -954,7 +966,8 @@
                 });
 
                 atualizarContadores();
-                if (!preservarStatus) {
+                const abriuEdicao = aplicarEdicaoPendente();
+                if (!preservarStatus && !abriuEdicao) {
                     definirEstadoPesquisa('', null);
                 }
             } catch (error) {
