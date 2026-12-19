@@ -441,7 +441,14 @@
             return document.getElementById('Imagem').value
                 .split(',')
                 .map(s => s.trim())
-                .filter(s => s.startsWith('http'));
+                .filter(u => /^https?:\/\//i.test(u) && /\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.test(u));
+        }
+
+        function urlImagemMiniGTValida(url) {
+            const u = String(url || '').trim();
+            if (!/^https?:\/\//i.test(u)) return false;
+            if (/\.(?:js|css|woff2?|ttf|svg|ico)(?:[?#].*)?$/i.test(u)) return false;
+            return /\.(?:jpe?g|png|webp)(?:[?#].*)?$/i.test(u) || /\/upload\/(?:picfile|picfile_list)\//i.test(u);
         }
 
         function definirCandidatasMiniGT(extras = []) {
@@ -453,8 +460,8 @@
             const atuais = obterUrlsCampoImagem();
             const unidas = [...new Set([
                 ...atuais,
-                ...extras.filter(u => typeof u === 'string' && u.trim().startsWith('http')).map(u => u.trim())
-            ])];
+                ...(Array.isArray(extras) ? extras : []).filter(urlImagemMiniGTValida).map(u => u.trim())
+            ])].filter(urlImagemMiniGTValida);
             candidatasMiniGTAtuais = unidas.slice(0, 30);
             renderizarSeletorMiniGT();
         }
@@ -504,22 +511,37 @@
             }
 
             const selecionadas = obterUrlsCampoImagem();
-            grid.innerHTML = candidatasMiniGTAtuais.map((url) => {
+            grid.innerHTML = candidatasMiniGTAtuais.map((url, indice) => {
                 const pos = selecionadas.indexOf(url);
                 const badge = pos === 0
-                    ? '<span class="badge bg-primary position-absolute top-0 start-0 m-1">1º</span>'
+                    ? '<span class="badge bg-primary position-absolute top-0 start-0 m-1">1º selecionada</span>'
                     : pos === 1
-                        ? '<span class="badge bg-success position-absolute top-0 start-0 m-1">2º</span>'
+                        ? '<span class="badge bg-success position-absolute top-0 start-0 m-1">2º selecionada</span>'
                         : '';
-                const borderClass = pos === 0 ? 'border-primary border-2' : pos === 1 ? 'border-success border-2' : 'border-light';
-
+                const borderClass = pos === 0 ? 'border-primary border-3' : pos === 1 ? 'border-success border-3' : 'border-secondary';
                 return `
-                    <button type="button" class="position-relative p-1 bg-white border rounded ${borderClass}" style="width: 88px; height: 88px;" onclick="alternarImagemMiniGT('${url.replace(/'/g, "\\'")}')">
+                    <button type="button" data-minigt-index="${indice}" aria-pressed="${pos !== -1}"
+                        class="position-relative p-1 bg-white border rounded ${borderClass}"
+                        style="width: 112px; height: 112px; cursor:pointer;"
+                        title="${pos === -1 ? 'Selecionar imagem' : 'Retirar seleção'}">
                         ${badge}
-                        <img src="${url}" alt="Candidata Mini GT" style="width: 100%; height: 100%; object-fit: contain;">
-                    </button>
-                `;
+                        <img src="${url}" alt="Candidata Mini GT ${indice + 1}" loading="lazy"
+                            style="width:100%;height:100%;object-fit:contain;pointer-events:none;"
+                            onerror="this.closest('button').style.display='none';">
+                    </button>`;
             }).join('');
+
+            // Delegação de eventos: funciona mesmo depois de o seletor ser redesenhado.
+            if (!grid.dataset.minigtClickBound) {
+                grid.addEventListener('click', (evento) => {
+                    const botao = evento.target.closest('button[data-minigt-index]');
+                    if (!botao || !grid.contains(botao)) return;
+                    const indice = Number(botao.dataset.minigtIndex);
+                    const url = candidatasMiniGTAtuais[indice];
+                    if (url) window.alternarImagemMiniGT(url);
+                });
+                grid.dataset.minigtClickBound = '1';
+            }
             container.style.display = 'block';
         }
 
@@ -897,7 +919,8 @@
                 const listaIniciais = Array.isArray(item.images) && item.images.length > 0
                     ? item.images
                     : (item.mainImage ? [item.mainImage] : []);
-                document.getElementById('Imagem').value = [...new Set(listaIniciais.filter(Boolean))].slice(0, 2).join(', ');
+                const imagensValidas = [...new Set(listaIniciais.filter(urlImagemMiniGTValida))];
+                document.getElementById('Imagem').value = imagensValidas.slice(0, 2).join(', ');
                 definirCandidatasMiniGT(Array.isArray(item.allImages) ? item.allImages : (item.images || []));
             } else {
                 document.getElementById('Tipo').value = 'Carro 1/64';
